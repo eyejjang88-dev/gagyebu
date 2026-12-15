@@ -188,29 +188,35 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 #fxSum{font-size:14px;color:var(--mut);margin:-4px 0 10px}
 </style>
 <style>
-.ipl{display:grid;gap:0;background:var(--card);border-radius:24px;padding:6px 18px}
-.ip{padding:14px 0;border-bottom:1px solid var(--line)}.ip:last-child{border-bottom:0}
-.ip .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-.ip .t{font-weight:600;font-size:15px}.ip .mo{font-weight:700;font-size:15px}
-.ip .s{font-size:12px;color:var(--mut);margin-top:2px}
-.ip .pb{height:6px;background:var(--soft);border-radius:3px;margin:10px 0 6px;overflow:hidden}.ip .pb i{display:block;height:100%;background:var(--acc);border-radius:3px}
-.ip .bot{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut);align-items:center}
-.ip.done{opacity:.55}
-.ip .bot{flex-wrap:wrap;row-gap:6px}.ip .bot>span:first-child{flex:1 1 200px}.ip .acts{margin-left:auto;display:flex;gap:4px}.ip .acts button{white-space:nowrap}
+.ipl{display:grid;gap:0;background:var(--card);border-radius:24px;padding:4px 18px}
+.ip{padding:16px 0;border-bottom:1px solid var(--line)}.ip:last-child{border-bottom:0}
+.ip .r1{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ip .t{font-weight:700;font-size:16px}.ip .amt{font-weight:700;font-size:17px;white-space:nowrap}
+.ip .r2{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;font-size:13px;color:var(--mut)}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:light-dark(#e8efff,#1e2a4a);color:var(--acc);margin-right:6px}
+.chip.one{background:var(--soft);color:var(--ink)}.chip.fin{background:var(--soft);color:var(--mut)}
+.ip .pb{height:5px;background:var(--soft);border-radius:3px;margin:12px 0 10px;overflow:hidden}.ip .pb i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.ip .r3{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin-top:8px;flex-wrap:wrap}
+.ip .acts{display:flex;gap:4px;margin-left:auto}.ip .acts button{white-space:nowrap}
+.ip.done .t,.ip.done .amt{color:var(--mut)}
 #instSum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
 #instSum div{background:var(--card);border-radius:16px;padding:12px 14px}#instSum span{display:block;font-size:12px;color:var(--mut)}#instSum b{font-size:16px;font-weight:700}
 #instForm{margin-top:10px}
-#iPrev{font-size:12px;color:var(--mut)}
+#showDone{background:none;color:var(--mut);font-size:13px;min-height:36px;width:100%;margin-top:6px}
+#iPrev{background:var(--soft);border-radius:14px;padding:4px 14px}#iPrev:empty{display:none}
+#iPrev .pr{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}#iPrev .pr:last-child{border-bottom:0}
+#iPrev .pr span{color:var(--mut)}#iPrev .pr b{font-weight:600;text-align:end}#iPrev .pr b.k{color:var(--acc);font-weight:700}
+#iPrev .hint{font-size:13px;color:var(--mut);padding:10px 0}
 #showDone{background:none;color:var(--mut);font-size:13px;min-height:36px;width:100%;margin-top:6px}
 </style>
-<h2>할부</h2>
+<h2>카드 할부 · 일시불</h2>
 <div id="instSum"></div>
 <div class="ipl" id="instList"></div>
 <button type="button" id="showDone" hidden></button>
 <form id="instForm" autocomplete="off">
   <label class="full">품목<input id="iName" maxlength="20" placeholder="예: 김해메가약국"></label>
   <label>구매일<input id="iDate" type="date"></label>
-  <label>할부 개월<select id="iN"></select></label>
+  <label>결제 방식<select id="iN"></select></label>
   <div class="full"><label>금액</label>
     <div class="seg" id="iAType" style="margin:4px 0 6px"><button type="button" data-t="mo" aria-pressed="true">월 할부금</button><button type="button" data-t="tot" aria-pressed="false">총 금액</button></div>
     <input id="iAmt" inputmode="numeric" placeholder="카드 앱에 보이는 매달 금액"></div>
@@ -218,7 +224,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
   <label>카테고리<select id="iCat"></select></label>
   <label class="full">첫 결제<select id="iStart"><option value="1">구매 다음 달 결제일 (보통)</option><option value="2">구매 2달 뒤 결제일</option><option value="0">구매한 달 결제일</option></select></label>
   <div class="full" id="iPrev"></div>
-  <button class="save full" type="submit" id="iBtn">할부 추가</button>
+  <button class="save full" type="submit" id="iBtn">추가</button>
   <div id="iMsg" class="full" style="font-size:13px;color:var(--red)" hidden></div>
 </form>
 
@@ -404,6 +410,7 @@ const name=k=>(k==='b'?settings.names[1]:settings.names[0])||(k==='b'?'B':'A');
 
 const share=(t,n,k)=>Math.floor(t/n)+(k===0?t-Math.floor(t/n)*n:0);
 const addMon=(d,k)=>{const[y,m,dd]=d.split('-').map(Number);const t=new Date(y,m-1+k,1);const last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(Math.min(dd,last))};
+const fmtS=x=>`${x.slice(2,4)}.${x.slice(5,7)}.${x.slice(8,10)}`;
 const fmtD=x=>`${x.slice(0,4)}.${Number(x.slice(5,7))}.${Number(x.slice(8))}`;
 function renderForm(){
   for(const b of $('kind').children)b.setAttribute('aria-pressed',b.dataset.v===kind);
@@ -496,7 +503,7 @@ function render(){
   $('list').innerHTML=days.length?days.map(d=>{
     const its=byDay[d].sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));
     const dt=new Date(d+'T00:00');const sum=its.reduce((s,e)=>s+(e.kind==='in'||e.cat==='카드값'?0:e.amount),0);
-    return `<div class="day"><div class="dhead"><span>${dt.getMonth()+1}월 ${dt.getDate()}일 (${wd[dt.getDay()]})</span><span class="num">지출 ${won(sum)}원</span></div>`+its.map(e=>`<div class="it"><div class="dot">${esc((e.cat||'').slice(0,1))}</div><div><div class="t">${esc(e.memo||e.cat)}</div><div class="s">${esc(e.cat)}${e.inst?` · 할부 ${e.inst.i+1}/${e.inst.n}${e.inst.buy?` (${Number(e.inst.buy.slice(5,7))}/${Number(e.inst.buy.slice(8))} 구매)`:''}`:''}${e.cat==='카드값'?' · 합계 제외':''}</div></div><div><div class="m num ${e.kind==='in'?'in':''}"${e.cat==='카드값'?' style="color:var(--mut)"':''}>${e.kind==='in'?'+':'-'}${won(e.amount)}</div><div class="acts"><button data-ed="${esc(e.id)}">수정</button><button data-del="${esc(e.id)}">삭제</button></div></div></div>`).join('')+'</div>';
+    return `<div class="day"><div class="dhead"><span>${dt.getMonth()+1}월 ${dt.getDate()}일 (${wd[dt.getDay()]})</span><span class="num">지출 ${won(sum)}원</span></div>`+its.map(e=>`<div class="it"><div class="dot">${esc((e.cat||'').slice(0,1))}</div><div><div class="t">${esc(e.memo||e.cat)}</div><div class="s">${esc(e.cat)}${e.inst?` · ${e.inst.n===1?'일시불':`할부 ${e.inst.i+1}/${e.inst.n}`}${e.inst.buy?` (${Number(e.inst.buy.slice(5,7))}/${Number(e.inst.buy.slice(8))} 구매)`:''}`:''}${e.cat==='카드값'?' · 합계 제외':''}</div></div><div><div class="m num ${e.kind==='in'?'in':''}"${e.cat==='카드값'?' style="color:var(--mut)"':''}>${e.kind==='in'?'+':'-'}${won(e.amount)}</div><div class="acts"><button data-ed="${esc(e.id)}">수정</button><button data-del="${esc(e.id)}">삭제</button></div></div></div>`).join('')+'</div>';
   }).join(''):'<div class="empty">이 달에 기록된 내역이 없어. 위에서 첫 기록을 남겨 봐.</div>';
 }
 
@@ -604,7 +611,8 @@ $('fxList').onclick=async e=>{
     try{await deleteDoc(doc(db,'fixed',fd))}catch(err){status('삭제 실패',true)}}
 };
 
-$('iN').innerHTML=[2,3,4,5,6,7,8,9,10,11,12,18,24,36].map(n=>`<option value="${n}">${n}개월</option>`).join('');$('iN').value='3';
+$('iN').innerHTML='<option value="1">일시불</option>'+[2,3,4,5,6,7,8,9,10,11,12,18,24,36].map(n=>`<option value="${n}">${n}개월 할부</option>`).join('');$('iN').value='3';
+$('iN').addEventListener('change',()=>{const one=$('iN').value==='1';$('iAType').hidden=one;if(one){iAType='tot';$('iAmt').placeholder='결제 금액'}else{iAType=$('iAType').querySelector('[aria-pressed=true]').dataset.t;$('iAmt').placeholder=iAType==='mo'?'카드 앱에 보이는 매달 금액':'할부 원금 전체'}});
 $('iPayDay').innerHTML='<option value="">선택</option>'+Array.from({length:31},(_,i)=>`<option value="${i+1}">매달 ${i+1}일</option>`).join('');
 try{const v=localStorage.getItem('cardDay');if(v)$('iPayDay').value=v}catch(e){}
 $('iDate').value=today();
@@ -620,11 +628,12 @@ function plan(){const d=$('iDate').value,n=Number($('iN').value),a=Number($('iAm
   const from=cyc(cycleOf(td)).s;const save=arr.filter(x=>x.date>=from);
   return{n,arr,paid,next,rest,total,save,base:n-save.length}}
 function iPrev(){const el=$('iPrev');const p=plan();
-  if(!$('iPayDay').value){el.textContent='카드 결제일을 골라 줘 (한 번 고르면 기억해)';return}
-  if(!p){el.textContent='';return}
-  el.innerHTML='';const t=document.createElement('div');
-  t.textContent=p.next?`지금 ${p.paid}/${p.n}회 냈어 · 다음 ${p.paid+1}회차 ${fmtD(p.next.date)} ${won(p.next.amount)}원 · 남은 ${won(p.rest)}원 · ${fmtD(p.arr[p.n-1].date)} 끝`:`이미 다 낸 할부야 (${fmtD(p.arr[p.n-1].date)} 끝)`;
-  const u=document.createElement('div');u.textContent=`총 ${won(p.total)}원 · 이번 기간부터 ${p.save.length}회를 지출로 넣어`;u.style.marginTop='2px';el.append(t,u)}
+  if(!$('iPayDay').value){el.innerHTML='<div class="hint">카드 결제일을 골라 줘. 한 번 고르면 기억해.</div>';return}
+  if(!p){el.innerHTML='';return}
+  const row=(k,v,c)=>`<div class="pr"><span>${k}</span><b${c?' class="k"':''}>${v}</b></div>`;
+  if(p.n===1){el.innerHTML=row('결제일',p.next?fmtS(p.next.date):fmtS(p.arr[0].date)+' (지남)',1)+row('금액',won(p.total)+'원')+row('지출로 넣기',p.save.length?'1건':'이미 지난 결제라 안 넣어');return}
+  el.innerHTML=(p.next?row('지금까지',`${p.paid}/${p.n}회 냄`)+row('다음 결제',`${p.paid+1}회차 · ${fmtS(p.next.date)} · ${won(p.next.amount)}원`,1)+row('남은 금액',won(p.rest)+'원'):row('상태','이미 다 낸 할부'))
+    +row('마지막 결제',fmtS(p.arr[p.n-1].date))+row('총액',won(p.total)+'원')+row('지출로 넣기',`이번 기간부터 ${p.save.length}회`)}
 $('instForm').onsubmit=async e=>{
   e.preventDefault();const m=$('iMsg');m.hidden=true;
   const nm=$('iName').value.trim(),c=$('iCat').value,p=plan();
@@ -632,13 +641,13 @@ $('instForm').onsubmit=async e=>{
   if(!$('iDate').value){m.textContent='구매일을 골라 줘';m.hidden=false;return}
   if(!$('iAmt').value){m.textContent='금액을 입력해 줘';m.hidden=false;return}
   if(!$('iPayDay').value){m.textContent='카드 결제일을 골라 줘';m.hidden=false;return}
-  if(!p.save.length){m.textContent='이미 다 낸 할부라 넣을 회차가 없어';m.hidden=false;return}
+  if(!p.save.length){m.textContent=p.n===1?'이미 지난 결제라 넣을 게 없어':'이미 다 낸 할부라 넣을 회차가 없어';m.hidden=false;return}
   if(!db){m.textContent='연결되지 않았어';m.hidden=false;return}
   try{localStorage.setItem('cardDay',$('iPayDay').value)}catch(e){}
   $('iBtn').disabled=true;
   try{const g='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),buy=$('iDate').value;
     for(const x of p.save)await setDoc(doc(db,'entries',g+'_'+x.k),{kind:'out',cat:c,amount:x.amount,date:x.date,ym:x.date.slice(0,7),memo:nm.slice(0,20),inst:{g,i:x.k,n:p.n,total:p.total,buy,base:p.base},createdAt:Date.now()+x.k});
-    $('iName').value='';$('iAmt').value='';$('iPrev').textContent='';status(`${nm}: ${p.paid}/${p.n}회 냈고, 남은 회차까지 ${p.save.length}회를 넣었어`)}
+    $('iName').value='';$('iAmt').value='';$('iPrev').textContent='';status(p.n===1?`${nm} 일시불을 ${fmtS(p.arr[0].date)}에 넣었어`:`${nm}: ${p.paid}/${p.n}회 냈고, 남은 회차까지 ${p.save.length}회를 넣었어`)}
   catch(err){m.textContent='저장 실패: 연결이나 권한을 확인해 줘';m.hidden=false}
   $('iBtn').disabled=false;
 };
@@ -649,14 +658,20 @@ function renderInst(){
     p.rest=p.items.filter(x=>x.date>td).reduce((t,x)=>t+x.amount,0);p.base=p.items[0]?.inst?.base||0;p.paid+=p.base;p.mo=p.items[p.items.length-1]?.amount||0;p.first=p.items[0]?.date||'';p.last=p.items[p.items.length-1]?.date||'';
     p.next=p.items.find(x=>x.date>td);p.cur=p.items.filter(x=>x.date>=tc.s&&x.date<=tc.e).reduce((t,x)=>t+x.amount,0);
     p.done=!p.next;if(!p.done){active++;restSum+=p.rest}nowSum+=p.cur;return p}).sort((a,b)=>a.done-b.done||a.last.localeCompare(b.last));
-  $('instSum').innerHTML=`<div><span>진행 중</span><b class="num">${active}건</b></div><div><span>이번 달 할부</span><b class="num">${won(nowSum)}</b></div><div><span>남은 총액</span><b class="num">${won(restSum)}</b></div>`;
+  $('instSum').innerHTML=`<div><span>진행 중</span><b class="num">${active}건</b></div><div><span>이번 달 카드</span><b class="num">${won(nowSum)}</b></div><div><span>남은 결제</span><b class="num">${won(restSum)}</b></div>`;
   const shown=plans.filter(p=>showDone||!p.done),doneN=plans.length-plans.filter(p=>!p.done).length;
-  $('instList').innerHTML=shown.length?shown.map(p=>`<div class="ip${p.done?' done':''}"><div class="top"><span class="t">${esc(p.name)}</span><span class="mo num">월 ${won(p.mo)}원</span></div>
-    <div class="s">${p.buy?fmtD(p.buy)+' 구매 · ':''}${p.total?'총 '+won(p.total)+'원 · ':''}${p.n}개월 · ${esc(p.cat)}</div>
-    <div class="pb"><i style="width:${p.n?p.paid/p.n*100:0}%"></i></div>
-    <div class="bot"><span>${p.done?'완납':`${p.paid}/${p.n}회 · 다음 ${fmtD(p.next.date)} · 남은 ${won(p.rest)}원`} · ${p.last?p.last.slice(0,4)+'.'+Number(p.last.slice(5,7))+'월 끝':''}</span>
-    <span class="acts">${p.done?'':`<button data-ir="${esc(p.g)}">남은 회차 삭제</button>`}<button data-ia="${esc(p.g)}">전체 삭제</button></span></div></div>`).join(''):'<div class="empty">진행 중인 할부가 없어. 아래에서 추가해 봐.</div>';
-  const sd=$('showDone');sd.hidden=!doneN;sd.textContent=showDone?'완납한 할부 숨기기':`완납한 할부 ${doneN}건 보기`;
+  $('instList').innerHTML=shown.length?shown.map(p=>{const one=p.n===1;
+    const chip=one?'<span class="chip one">일시불</span>':p.done?'<span class="chip fin">완납</span>':`<span class="chip">${p.paid}/${p.n}회</span>`;
+    const amt=p.done?won(p.mo)+'원':won((p.next||p.items[p.items.length-1]).amount)+'원';
+    const r2l=p.done?(one?fmtS(p.last)+' 결제':fmtS(p.last)+' 끝'):one?`${fmtS(p.next.date)} 결제 예정`:`다음 ${fmtS(p.next.date)}`;
+    const r2r=one||p.done?'':`남은 ${won(p.rest)}원`;
+    return `<div class="ip${p.done?' done':''}">
+      <div class="r1"><span class="t">${esc(p.name)}</span><span class="amt num">${amt}</span></div>
+      <div class="r2"><span>${chip}${r2l}</span><span class="num">${r2r}</span></div>
+      ${one?'':`<div class="pb"><i style="width:${p.n?p.paid/p.n*100:0}%"></i></div>`}
+      <div class="r3"><span>${p.buy?fmtS(p.buy)+' 구매':''}${one?'':` · ${p.n}개월${p.total?' · 총 '+won(p.total)+'원':''}`} · ${esc(p.cat)}</span>
+      <span class="acts">${p.done||one?'':`<button data-ir="${esc(p.g)}">남은 회차 삭제</button>`}<button data-ia="${esc(p.g)}">삭제</button></span></div></div>`}).join(''):'<div class="empty">진행 중인 할부나 결제 예정 일시불이 없어. 아래에서 추가해 봐.</div>';
+  const sd=$('showDone');sd.hidden=!doneN;sd.textContent=showDone?'끝난 항목 숨기기':`끝난 항목 ${doneN}건 보기`;
 }
 $('showDone').onclick=()=>{showDone=!showDone;renderInst()};
 $('instList').onclick=async e=>{
