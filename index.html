@@ -66,6 +66,7 @@ header h1{font-size:34px;font-weight:800}
   <div class="mon"><button id="prev" aria-label="이전 달">‹</button><b id="ym" class="num"></b><button id="next" aria-label="다음 달">›</button></div>
 </header>
 <div id="status">불러오는 중…</div>
+<button id="futBtn" hidden style="margin-top:10px;width:100%;background:var(--ink);color:var(--bg);border:0;font-weight:700"></button>
 <section class="hero">
   <small>이번 달 지출</small>
   <div class="big num" id="tOut">0원</div>
@@ -250,9 +251,10 @@ function addDays(x,n){const[y,m,d]=x.split('-').map(Number);const t=new Date(y,m
 function cycleOf(date){const[y,m]=date.split('-').map(Number);return date>=ds(y,m,PD())?new Date(y,m-1,1):new Date(y,m-2,1)}
 function cyc(b=cur){const y=b.getFullYear(),m=b.getMonth()+1;const st=ds(y,m,PD()),ns=ds(y,m+1,PD());return{s:st,e:addDays(ns,-1),ns}}
 function occ(f,b=cur){const y=b.getFullYear(),m=b.getMonth()+1;const{s:st,ns}=cyc(b);for(const k of[0,1]){const d=ds(y,m+k,f.day);if(d>=st&&d<ns)return d}return ds(y,m,f.day)}
+function cycKey(b=cur){return cyc(b).e.slice(0,7)}
 const isSal=x=>x.kind==='in'&&x.cat==='월급';
 const daysBetween=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5)+1;
-let pdUsed=25;
+let pdUsed=25,unsubN=null,futN=0,earlySal=0;
 let cur=cycleOf(today());
 let kind='out',cat='식비',me='a',editId=null;
 
@@ -289,7 +291,7 @@ function renderFixed(){
   $('fxSum').textContent=fixed.length?`매달 ${fixed.length}건 · 합계 ${won(tot)}원`:'';
   let left=0,leftN=0;
   $('fxList').innerHTML=fixed.length?fixed.slice().sort((x,y)=>occ(x).localeCompare(occ(y))).map(f=>{
-    const od=occ(f),oy=od.slice(0,7);const act=(f.startYm||'')<=oy;const done=ids.has('fx_'+f.id+'_'+oy);
+    const od=occ(f),oy=od.slice(0,7);const act=(f.startYm||'')<=cycKey();const done=ids.has('fx_'+f.id+'_'+oy);
     if(act&&!done&&ce>=td){left+=f.amount;leftN++}
     const badge=!act?'<span class="badge">'+esc((f.startYm||'').replace('-','.'))+'부터</span>':done?'<span class="badge done">이번 달 기록됨</span>':'<span class="badge">'+Number(od.slice(5,7))+'/'+Number(od.slice(8))+' 예정</span>';
     return `<div class="fx"><div><div class="t">${esc(f.name)}${badge}</div><div class="s">매달 ${f.day}일 · ${esc(f.cat)}</div></div><div class="r"><b class="num">${won(f.amount)}원</b><div class="acts"><button data-fe="${esc(f.id)}">수정</button><button data-fd="${esc(f.id)}">삭제</button></div></div></div>`}).join(''):'<div class="empty">등록된 고정 지출이 없어. 월세, 통신비, 구독료 같은 걸 아래에서 추가해 봐.</div>';
@@ -300,7 +302,7 @@ async function autoFixed(){
   const td=today();if(cyc().s>td)return;
   for(const f of fixed){
     const d=occ(f),oy=d.slice(0,7);
-    if(!f.startYm||f.startYm>oy||d>td)continue;
+    if(!f.startYm||f.startYm>cycKey()||d>td)continue;
     const id='fx_'+f.id+'_'+oy;
     if(lastIds.has(id)||pending.has(id))continue;
     pending.add(id);
@@ -310,7 +312,7 @@ async function autoFixed(){
 }
 function renderFood(tin){
   const ym=ymStr();
-  const fxTot=fixed.filter(f=>(f.startYm||'')<=occ(f).slice(0,7)).reduce((t,f)=>t+f.amount,0);
+  const fxTot=fixed.filter(f=>(f.startYm||'')<=cycKey()).reduce((t,f)=>t+f.amount,0);
   let card=0,food=0;for(const e of entries){if(e.kind!=='out')continue;if(e.cat==='카드값')card+=e.amount;if(FOOD.includes(e.cat))food+=e.amount}
   const incReal=tin>0,inc=incReal?tin:(settings.income||0);
   const cardReal=card>0,cardV=cardReal?card:(settings.card||0);
@@ -391,7 +393,7 @@ $('f').onsubmit=async e=>{
       for(let k=0;k<n;k++){const d=addMon(date,k);await setDoc(doc(db,'entries',g+'_'+k),{...data,amount:share(amount,n,k),date:d,ym:d.slice(0,7),inst:{g,i:k,n,total:amount},createdAt:Date.now()+k})}}
     else{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);await setDoc(doc(db,'entries',id),{...data,createdAt:Date.now()})}
     {let tc=cycleOf(date);if(kind==='in'&&cat==='월급'&&date>=addDays(cyc(tc).ns,-EARLY))tc=new Date(tc.getFullYear(),tc.getMonth()+1,1);
-     if(tc.getTime()!==cur.getTime()){cur=tc;subscribe()}}
+     if(tc.getTime()!==cur.getTime()){cur=tc;subscribe();const{s:a,e:z}=cyc();setTimeout(()=>status(`${Number(a.slice(5,7))}.${Number(a.slice(8))} ~ ${Number(z.slice(5,7))}.${Number(z.slice(8))} 기간에 저장했어. 다른 기간은 위 ‹ › 로 이동`),600)}}
     $('inst').value='1';resetForm();$('amt').focus();
   }catch(err){msg.textContent='저장 실패: 인터넷 연결이나 로그인 상태를 확인해 줘';msg.hidden=false}
   $('saveBtn').disabled=false;
@@ -406,6 +408,7 @@ function subscribe(){
   render();
   if(!db)return;
   if(unsub){try{unsub()}catch(e){}}
+  if(unsubN){try{unsubN()}catch(e){}unsubN=null}futN=0;earlySal=0;futUI();
   entries=[];lastIds=null;render();status('불러오는 중…');
   const ym=ymStr();
   const t=setTimeout(()=>status('응답이 늦어. 잠시 뒤 새로고침해 봐',true),10000);
@@ -415,10 +418,18 @@ function subscribe(){
     if(ym!==ymStr())return;
     const all=snap.docs.map(d=>({id:d.id,...d.data()}));
     entries=all.filter(x=>!x.skip&&(x.date<cs?isSal(x):!(isSal(x)&&x.date>=qEarly)));
+    earlySal=all.filter(x=>!x.skip&&x.date>=cs&&isSal(x)&&x.date>=qEarly).length;futUI();
     if(!snap.metadata.fromCache){lastIds=new Set(all.map(x=>x.id));lastYm=ym;autoFixed()}
     status(snap.metadata.fromCache?'오프라인 · 연결되면 자동으로 맞춰져':'실시간 공유 중 · 둘 중 누가 입력해도 바로 반영돼');render();
   },err=>{clearTimeout(t);status('불러오기 실패: 등록된 계정인지 확인해 줘 (firestore.rules 이메일)',true)});
+  if(cs<=today()&&today()<=ce){
+    unsubN=onSnapshot(query(collection(db,'entries'),where('date','>',ce)),sn=>{if(ym!==ymStr())return;futN=sn.docs.filter(d=>!d.data().skip).length;futUI()},()=>{});
+  }
 }
+function futUI(){const b=$('futBtn');const n=futN+earlySal;if(!n){b.hidden=true;return}
+  const nc=new Date(cur.getFullYear(),cur.getMonth()+1,1),{s:a,e:z}=cyc(nc);
+  b.hidden=false;b.textContent=`다음 기간(${Number(a.slice(5,7))}.${Number(a.slice(8))} ~ ${Number(z.slice(5,7))}.${Number(z.slice(8))})에 미리 적은 기록 ${n}건 → 보기`}
+$('futBtn').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);subscribe()};
 
 function fillSettings(){$('nA').value=settings.names[0]||'';$('nB').value=settings.names[1]||'';$('bud').value=settings.budget?won(settings.budget):'';$('sInc').value=settings.income?won(settings.income):'';$('sCard').value=settings.card?won(settings.card):'';$('sPct').value=settings.foodPct||40;$('sPay').value=String(PD())}
 $('saveSet').onclick=async()=>{
@@ -443,7 +454,7 @@ $('fxForm').onsubmit=async e=>{
   const n=new Date();const nx=new Date(n.getFullYear(),n.getMonth()+1,1);
   const old=fxEdit&&fixed.find(x=>x.id===fxEdit);
   const tc=cycleOf(today()),nc=new Date(tc.getFullYear(),tc.getMonth()+1,1),dd=Number($('fxDay').value);
-  const startYm=old?old.startYm:occ({day:dd},$('fxStart').value==='next'?nc:tc).slice(0,7);
+  const startYm=old?old.startYm:cycKey($('fxStart').value==='next'?nc:tc);
   const id=fxEdit||('f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   $('fxBtn').disabled=true;
   try{await setDoc(doc(db,'fixed',id),{name:nm.slice(0,20),amount,day:Number($('fxDay').value),cat:$('fxCat').value,startYm,createdAt:old?.createdAt||Date.now()});fxReset()}
