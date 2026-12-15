@@ -129,8 +129,7 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
   <div class="seg full" id="kind"><button type="button" data-v="out" aria-pressed="true">지출</button><button type="button" data-v="in" aria-pressed="false">수입</button></div>
   <label class="full">금액<input id="amt" inputmode="numeric" placeholder="0" required></label>
   <div class="full"><label>카테고리</label><div class="cats" id="cats"></div></div>
-  <label>날짜<input id="date" type="date" required></label>
-  <label>누가<div class="seg" id="who"></div></label>
+  <label class="full">날짜<input id="date" type="date" required></label>
   <label class="full">메모<input id="memo" maxlength="60" placeholder="예: 마트 장보기"></label>
   <div class="full" style="display:flex;gap:8px"><button class="save" style="flex:1" type="submit" id="saveBtn">저장</button><button type="button" id="cancelEdit" hidden>취소</button></div>
   <div id="formMsg" class="full" hidden></div>
@@ -147,8 +146,6 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .track i{display:block;height:100%;background:var(--ink);border-radius:7px}
 .empty{color:var(--mut);font-size:15px;padding:8px 0}
 </style>
-<h2>누가 얼마나 썼나</h2>
-<div class="people" id="people"></div>
 <h2>어디에 썼나</h2>
 <div class="bars" id="bars"></div>
 
@@ -194,8 +191,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
   <label class="full">이름<input id="fxName" maxlength="20" placeholder="예: 월세, 통신비, 넷플릭스"></label>
   <label>금액<input id="fxAmt" inputmode="numeric" placeholder="0"></label>
   <label>매달 며칠<select id="fxDay"></select></label>
-  <label>카테고리<select id="fxCat"></select></label>
-  <label>누가 내<select id="fxWho"></select></label>
+  <label class="full">카테고리<select id="fxCat"></select></label>
   <label class="full">적용 시작<select id="fxStart"><option value="this">이번 달부터 (날짜 지났으면 바로 기록)</option><option value="next">다음 달부터</option></select></label>
   <div class="full" style="display:flex;gap:8px"><button class="save" style="flex:1" type="submit" id="fxBtn">고정 지출 추가</button><button type="button" id="fxCancel" hidden>취소</button></div>
   <div id="fxMsg" class="full" style="font-size:13px;color:var(--red)" hidden></div>
@@ -242,9 +238,9 @@ const FOOD=['식비','카페','장보기'];
 const CATS={out:['식비','카페','장보기','카드값','교통','생활','주거','통신','데이트','쇼핑','의료','경조사','기타'],in:['월급','용돈','부수입','환급','기타']};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
-let db=null,unsubS=null,unsub=null,unsubF=null,fixed=[],fixedReady=false,lastIds=null,lastYm=null,fxEdit=null;const pending=new Set();let entries=[],settings={names:['정민','여자친구'],budget:0,income:0,card:0,foodPct:40},setVer=null;
+let db=null,unsubS=null,unsub=null,unsubF=null,fixed=[],fixedReady=false,lastIds=null,lastYm=null,fxEdit=null;const pending=new Set();let entries=[],settings={names:['정민','채안'],budget:0,income:0,card:0,foodPct:40},setVer=null;
 let cur=new Date();cur.setDate(1);
-let kind='out',cat='식비',who='a',me='a',editId=null;
+let kind='out',cat='식비',me='a',editId=null;
 
 const ymStr=()=>cur.getFullYear()+'-'+pad(cur.getMonth()+1);
 const name=k=>(k==='b'?settings.names[1]:settings.names[0])||(k==='b'?'B':'A');
@@ -253,15 +249,12 @@ function renderForm(){
   for(const b of $('kind').children)b.setAttribute('aria-pressed',b.dataset.v===kind);
   if(!CATS[kind].includes(cat))cat=CATS[kind][0];
   $('cats').innerHTML=CATS[kind].map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
-  $('who').innerHTML=['a','b'].map(k=>`<button type="button" data-w="${k}" aria-pressed="${k===who}">${esc(name(k))}</button>`).join('');
-  const fc=$('fxCat').value,fw=$('fxWho').value;
+  const fc=$('fxCat').value;
   $('fxCat').innerHTML=CATS.out.map(c=>`<option>${c}</option>`).join('');$('fxCat').value=fc||'주거';
-  $('fxWho').innerHTML=['a','b'].map(k=>`<option value="${k}">${esc(name(k))}</option>`).join('');$('fxWho').value=fw||me;
-  $('meTxt').textContent=`지금 ${name(me)}(으)로 로그인돼 있어. 입력할 때 '누가'는 자동으로 ${name(me)}로 선택돼.`;
+  $('meTxt').textContent=`지금 ${name(me)} 계정으로 로그인돼 있어.`;
 }
 $('kind').onclick=e=>{const v=e.target.dataset.v;if(v){kind=v;renderForm()}};
 $('cats').onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;renderForm()}};
-$('who').onclick=e=>{const w=e.target.dataset.w;if(w){who=w;renderForm()}};
 $('amt').oninput=e=>{const d=e.target.value.replace(/\D/g,'');e.target.value=d?Number(d).toLocaleString('ko-KR'):''};
 $('bud').oninput=$('sInc').oninput=$('sCard').oninput=$('amt').oninput;
 $('date').value=today();
@@ -278,7 +271,7 @@ function renderFixed(){
     const act=(f.startYm||'')<=ym;const done=ids.has('fx_'+f.id+'_'+ym);
     if(act&&!done&&ym>=curYm()){left+=f.amount;leftN++}
     const badge=!act?'<span class="badge">'+esc((f.startYm||'').replace('-','.'))+'부터</span>':done?'<span class="badge done">이번 달 기록됨</span>':'<span class="badge">예정</span>';
-    return `<div class="fx"><div><div class="t">${esc(f.name)}${badge}</div><div class="s">매달 ${f.day}일 · ${esc(f.cat)} · ${esc(name(f.who))}</div></div><div class="r"><b class="num">${won(f.amount)}원</b><div class="acts"><button data-fe="${esc(f.id)}">수정</button><button data-fd="${esc(f.id)}">삭제</button></div></div></div>`}).join(''):'<div class="empty">등록된 고정 지출이 없어. 월세, 통신비, 구독료 같은 걸 아래에서 추가해 봐.</div>';
+    return `<div class="fx"><div><div class="t">${esc(f.name)}${badge}</div><div class="s">매달 ${f.day}일 · ${esc(f.cat)}</div></div><div class="r"><b class="num">${won(f.amount)}원</b><div class="acts"><button data-fe="${esc(f.id)}">수정</button><button data-fd="${esc(f.id)}">삭제</button></div></div></div>`}).join(''):'<div class="empty">등록된 고정 지출이 없어. 월세, 통신비, 구독료 같은 걸 아래에서 추가해 봐.</div>';
   const fx=$('fxtxt');if(leftN){fx.hidden=false;fx.textContent=`이번 달 남은 고정 지출 ${won(left)}원 (${leftN}건)`}else fx.hidden=true;
 }
 async function autoFixed(){
@@ -291,7 +284,7 @@ async function autoFixed(){
     if(lastIds.has(id)||pending.has(id))continue;
     if(ym===now&&Math.min(f.day,dim(ym))>d)continue;
     pending.add(id);
-    try{await setDoc(doc(db,'entries',id),{kind:'out',cat:f.cat,who:f.who,amount:f.amount,date:fxDate(f,ym),ym,memo:f.name+' (고정)',fixed:f.id,createdAt:Date.now()})}catch(e){}
+    try{await setDoc(doc(db,'entries',id),{kind:'out',cat:f.cat,amount:f.amount,date:fxDate(f,ym),ym,memo:f.name+' (고정)',fixed:f.id,createdAt:Date.now()})}catch(e){}
     pending.delete(id);
   }
 }
@@ -323,14 +316,13 @@ function renderFood(tin){
 }
 function render(){
   $('ym').textContent=cur.getFullYear()+'.'+pad(cur.getMonth()+1);
-  let tin=0,tout=0;const per={a:0,b:0},cats={};
+  let tin=0,tout=0;const cats={};
   let cardSum=0;
-  for(const e of entries){if(e.kind==='in')tin+=e.amount;else if(e.cat==='카드값')cardSum+=e.amount;else{tout+=e.amount;per[e.who==='b'?'b':'a']+=e.amount;cats[e.cat]=(cats[e.cat]||0)+e.amount}}
+  for(const e of entries){if(e.kind==='in')tin+=e.amount;else if(e.cat==='카드값')cardSum+=e.amount;else{tout+=e.amount;cats[e.cat]=(cats[e.cat]||0)+e.amount}}
   $('tOut').textContent=won(tout)+'원';$('tIn').textContent=won(tin);$('tBal').textContent=won(tin-tout);$('tCnt').textContent=entries.length;
   const bud=Number(settings.budget)||0;
   if(bud>0){const p=Math.min(100,tout/bud*100);$('budfill').style.width=p+'%';$('budtxt').textContent=tout<=bud?`예산 ${won(bud)}원 중 ${won(bud-tout)}원 남음 (${Math.round(tout/bud*100)}%)`:`예산 ${won(bud)}원에서 ${won(tout-bud)}원 초과`}
   else{$('budfill').style.width='0';$('budtxt').textContent='월 예산을 설정하면 남은 금액이 보여'}
-  $('people').innerHTML=['a','b'].map(k=>`<div class="person ${k}"><span>${esc(name(k))}</span><b class="num">${won(per[k])}원</b><span>${tout?Math.round(per[k]/tout*100):0}%</span></div>`).join('');
   {const c=$('cardtxt');c.hidden=!cardSum;c.textContent=`카드값 ${won(cardSum)}원은 이미 쓴 돈을 갚는 거라 지출 합계에서 뺐어 (식비 추천에만 반영)`;}
   renderFixed();
   renderFood(tin);
@@ -342,19 +334,19 @@ function render(){
   $('list').innerHTML=days.length?days.map(d=>{
     const its=byDay[d].sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));
     const dt=new Date(d+'T00:00');const sum=its.reduce((s,e)=>s+(e.kind==='in'||e.cat==='카드값'?0:e.amount),0);
-    return `<div class="day"><div class="dhead"><span>${dt.getMonth()+1}월 ${dt.getDate()}일 (${wd[dt.getDay()]})</span><span class="num">지출 ${won(sum)}원</span></div>`+its.map(e=>`<div class="it"><div class="dot ${e.who==='b'?'b':''}">${esc(name(e.who).slice(0,1))}</div><div><div class="t">${esc(e.memo||e.cat)}</div><div class="s">${esc(e.cat)} · ${esc(name(e.who))}${e.cat==='카드값'?' · 합계 제외':''}</div></div><div><div class="m num ${e.kind==='in'?'in':''}"${e.cat==='카드값'?' style="color:var(--mut)"':''}>${e.kind==='in'?'+':'-'}${won(e.amount)}</div><div class="acts"><button data-ed="${esc(e.id)}">수정</button><button data-del="${esc(e.id)}">삭제</button></div></div></div>`).join('')+'</div>';
+    return `<div class="day"><div class="dhead"><span>${dt.getMonth()+1}월 ${dt.getDate()}일 (${wd[dt.getDay()]})</span><span class="num">지출 ${won(sum)}원</span></div>`+its.map(e=>`<div class="it"><div class="dot">${esc((e.cat||'').slice(0,1))}</div><div><div class="t">${esc(e.memo||e.cat)}</div><div class="s">${esc(e.cat)}${e.cat==='카드값'?' · 합계 제외':''}</div></div><div><div class="m num ${e.kind==='in'?'in':''}"${e.cat==='카드값'?' style="color:var(--mut)"':''}>${e.kind==='in'?'+':'-'}${won(e.amount)}</div><div class="acts"><button data-ed="${esc(e.id)}">수정</button><button data-del="${esc(e.id)}">삭제</button></div></div></div>`).join('')+'</div>';
   }).join(''):'<div class="empty">이 달에 기록된 내역이 없어. 위에서 첫 기록을 남겨 봐.</div>';
 }
 
 $('list').onclick=async e=>{
   const ed=e.target.dataset.ed,del=e.target.dataset.del;
-  if(ed){const it=entries.find(x=>x.id===ed);if(!it)return;editId=ed;kind=it.kind;cat=it.cat;who=it.who;
+  if(ed){const it=entries.find(x=>x.id===ed);if(!it)return;editId=ed;kind=it.kind;cat=it.cat;
     $('amt').value=won(it.amount);$('date').value=it.date;$('memo').value=it.memo||'';
     $('formTitle').textContent='기록 수정';$('saveBtn').textContent='수정 저장';$('cancelEdit').hidden=false;renderForm();$('formTitle').scrollIntoView({behavior:'smooth'})}
   if(del){const b=e.target;if(!b.classList.contains('confirm')){b.classList.add('confirm');b.textContent='정말?';setTimeout(()=>{b.classList.remove('confirm');b.textContent='삭제'},3000);return}
     if(!db)return;try{if(del.startsWith('fx_'))await setDoc(doc(db,'entries',del),{skip:true,ym:ymStr()});else await deleteDoc(doc(db,'entries',del))}catch(err){status('삭제 실패: 권한이 없거나 연결이 끊겼어',true)}}
 };
-function resetForm(){editId=null;who=me;renderForm();$('amt').value='';$('memo').value='';$('formTitle').textContent='기록하기';$('saveBtn').textContent='저장';$('cancelEdit').hidden=true;$('formMsg').hidden=true}
+function resetForm(){editId=null;renderForm();$('amt').value='';$('memo').value='';$('formTitle').textContent='기록하기';$('saveBtn').textContent='저장';$('cancelEdit').hidden=true;$('formMsg').hidden=true}
 $('cancelEdit').onclick=()=>{resetForm();$('date').value=today()};
 
 $('f').onsubmit=async e=>{
@@ -364,7 +356,7 @@ $('f').onsubmit=async e=>{
   if(!amount){msg.textContent='금액을 입력해 줘';msg.hidden=false;return}
   if(!date){msg.textContent='날짜를 골라 줘';msg.hidden=false;return}
   if(!db){msg.textContent='연결되지 않았어. 다시 로그인해 줘';msg.hidden=false;return}
-  const data={kind,cat,who,amount,date,ym:date.slice(0,7),memo:$('memo').value.trim().slice(0,60)};
+  const data={kind,cat,amount,date,ym:date.slice(0,7),memo:$('memo').value.trim().slice(0,60)};
   $('saveBtn').disabled=true;
   try{
     if(editId){const old=entries.find(x=>x.id===editId);await setDoc(doc(db,'entries',editId),{...data,createdAt:old?.createdAt||Date.now(),updatedAt:Date.now()})}
@@ -420,13 +412,13 @@ $('fxForm').onsubmit=async e=>{
   const startYm=old?old.startYm:($('fxStart').value==='next'?nx.getFullYear()+'-'+pad(nx.getMonth()+1):curYm());
   const id=fxEdit||('f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   $('fxBtn').disabled=true;
-  try{await setDoc(doc(db,'fixed',id),{name:nm.slice(0,20),amount,day:Number($('fxDay').value),cat:$('fxCat').value,who:$('fxWho').value,startYm,createdAt:old?.createdAt||Date.now()});fxReset()}
+  try{await setDoc(doc(db,'fixed',id),{name:nm.slice(0,20),amount,day:Number($('fxDay').value),cat:$('fxCat').value,startYm,createdAt:old?.createdAt||Date.now()});fxReset()}
   catch(err){m.textContent='저장 실패: 연결이나 권한을 확인해 줘';m.hidden=false}
   $('fxBtn').disabled=false;
 };
 $('fxList').onclick=async e=>{
   const fe=e.target.dataset.fe,fd=e.target.dataset.fd;
-  if(fe){const f=fixed.find(x=>x.id===fe);if(!f)return;fxEdit=fe;$('fxName').value=f.name;$('fxAmt').value=won(f.amount);$('fxDay').value=String(f.day);$('fxCat').value=f.cat;$('fxWho').value=f.who;
+  if(fe){const f=fixed.find(x=>x.id===fe);if(!f)return;fxEdit=fe;$('fxName').value=f.name;$('fxAmt').value=won(f.amount);$('fxDay').value=String(f.day);$('fxCat').value=f.cat;
     $('fxBtn').textContent='수정 저장';$('fxCancel').hidden=false;$('fxStart').closest('label').hidden=true;$('fxName').focus()}
   if(fd){const b=e.target;if(!b.classList.contains('confirm')){b.classList.add('confirm');b.textContent='정말?';setTimeout(()=>{b.classList.remove('confirm');b.textContent='삭제'},3000);return}
     try{await deleteDoc(doc(db,'fixed',fd))}catch(err){status('삭제 실패',true)}}
@@ -454,7 +446,7 @@ onAuthStateChanged(auth,u=>{
   if(unsubF){try{unsubF()}catch(e){}unsubF=null}fixedReady=false;fixed=[];
   if(!u){db=null;document.querySelector('main').hidden=true;$('login').hidden=false;return}
   const em=(u.email||'').toLowerCase();
-  me=em===String(USERS.b).toLowerCase()?'b':'a';who=me;
+  me=em===String(USERS.b).toLowerCase()?'b':'a';
   $('login').hidden=true;document.querySelector('main').hidden=false;
   db=fs;
   unsubS=onSnapshot(doc(db,'meta','settings'),s=>{
@@ -467,7 +459,7 @@ onAuthStateChanged(auth,u=>{
     if(!snap.metadata.fromCache){fixedReady=true;autoFixed()}
     render();
   },()=>{});
-  renderForm();$('fxWho').value=me;subscribe();
+  renderForm();subscribe();
 });
 }
 </script>
