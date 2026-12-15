@@ -219,7 +219,8 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <div id="instSum" data-tab="card"></div>
 <div class="ipl" id="instList" data-tab="card"></div>
 <button type="button" id="showDone" hidden data-tab="card"></button>
-<form id="instForm" autocomplete="off" data-tab="card">
+<button type="button" class="addBtn" data-for="instForm" data-tab="card">+ 할부·일시불 추가</button>
+<form id="instForm" autocomplete="off" data-tab="card" hidden>
   <label class="full">품목<input id="iName" maxlength="20" placeholder="예: 김해메가약국"></label>
   <label>구매일<input id="iDate" type="date"></label>
   <label>결제 방식<select id="iN"></select></label>
@@ -237,7 +238,8 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <h2 data-tab="fixed">고정 지출</h2>
 <div id="fxSum" data-tab="fixed"></div>
 <div class="fxl" id="fxList" data-tab="fixed"></div>
-<form id="fxForm" autocomplete="off" data-tab="fixed">
+<button type="button" class="addBtn" data-for="fxForm" data-tab="fixed">+ 고정 지출 추가</button>
+<form id="fxForm" autocomplete="off" data-tab="fixed" hidden>
   <label class="full">이름<input id="fxName" maxlength="20" placeholder="예: 월세, 통신비, 넷플릭스"></label>
   <label>금액<input id="fxAmt" inputmode="numeric" placeholder="0"></label>
   <label>매달 며칠<select id="fxDay"></select></label>
@@ -401,6 +403,19 @@ main[data-cur=home] [data-tab]:not([data-tab=home]),main[data-cur=list] [data-ta
 .sg .si{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);padding:4px 0 0 2px}
 .sg.tot .sh{font-size:17px}.sg.tot .sh b{color:var(--acc)}.sg.tot.neg .sh b{color:var(--red)}
 #goAdd{width:100%;margin-top:12px;min-height:52px;border-radius:16px;background:var(--card);color:var(--acc);font-weight:700;font-size:15px}
+
+[data-k]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+[data-k]:not(.open) .det{display:none!important}
+.chev{display:inline-block;font-style:normal;color:var(--mut);margin-left:8px;font-size:15px;font-weight:400;transition:transform .15s}
+.open .chev{transform:rotate(90deg)}
+.it{align-items:center;padding:12px 0}.it .s{margin-top:3px}.it .acts{margin-top:6px}
+.it.open,.fx.open,.ip.open{background:none}
+.ip{padding:14px 0}.ip .r1 .t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ip .chip{margin:0}
+.ip.open .r2{margin-top:8px}
+.fx{align-items:center}.fx .r{display:flex;flex-direction:column;align-items:flex-end}.fx .acts{margin-top:6px}
+#list .day{margin-top:6px}
+
+.addBtn{width:100%;margin-top:12px;min-height:52px;border-radius:16px;background:var(--card);color:var(--acc);font-weight:700;font-size:15px}
 </style>
 <div id="bootErr" hidden style="max-width:520px;margin:60px auto;padding:20px;border:2px solid #d0342c;border-radius:16px;font-size:15px"></div>
 <script>
@@ -481,7 +496,7 @@ function renderFixed(){
     const od=occ(f),oy=od.slice(0,7);const act=(f.startYm||'')<=cycKey();const done=ids.has('fx_'+f.id+'_'+oy);
     if(act&&!done&&ce>=td){left+=f.amount;leftN++}
     const badge=!act?'<span class="badge">'+esc((f.startYm||'').replace('-','.'))+'부터</span>':done?'<span class="badge done">이번 달 기록됨</span>':'<span class="badge">'+Number(od.slice(5,7))+'/'+Number(od.slice(8))+' 예정</span>';
-    return `<div class="fx"><div><div class="t">${esc(f.name)}${badge}</div><div class="s">매달 ${f.day}일 · ${esc(f.cat)}</div></div><div class="r"><b class="num">${won(f.amount)}원</b><div class="acts"><button data-fe="${esc(f.id)}">수정</button><button data-fd="${esc(f.id)}">삭제</button></div></div></div>`}).join(''):'<div class="empty">등록된 고정 지출이 없어. 월세, 통신비, 구독료 같은 걸 아래에서 추가해 봐.</div>';
+    return `<div class="fx${OPEN.has('f'+f.id)?' open':''}" data-k="f${esc(f.id)}"><div><div class="t">${esc(f.name)}${badge}</div><div class="s det">매달 ${f.day}일 · ${esc(f.cat)}</div></div><div class="r"><b class="num">${won(f.amount)}원<i class="chev">›</i></b><div class="acts det"><button data-fe="${esc(f.id)}">수정</button><button data-fd="${esc(f.id)}">삭제</button></div></div></div>`}).join(''):'<div class="empty">등록된 고정 지출이 없어. 월세, 통신비, 구독료 같은 걸 아래에서 추가해 봐.</div>';
   const fx=$('fxtxt');if(leftN){fx.hidden=false;fx.textContent=`이번 달 남은 고정 지출 ${won(left)}원 (${leftN}건)`}else fx.hidden=true;
 }
 async function autoFixed(){
@@ -524,7 +539,7 @@ function renderFood(tin){
   else w.hidden=true;
 }
 const FLT=[['all','전체'],['out','지출'],['inst','할부'],['one','일시불'],['fix','고정'],['in','수입'],['card','카드값']];
-let flt='all',sumOpen=false;
+let flt='all',sumOpen=false;const OPEN=new Set();
 function typ(e){return e.kind==='in'?'in':e.cat==='카드값'?'card':e.inst?(e.inst.n===1?'one':'inst'):e.fixed?'fix':'out'}
 function tgLabel(e){const t=typ(e);return t==='inst'?`할부 ${e.inst.i+1}/${e.inst.n}`:{in:'수입',card:'카드값',one:'일시불',fix:'고정',out:'지출'}[t]}
 function renderSum(){const b=$('sumBody');$('sumArrow').textContent=sumOpen?'접기 ▴':'펼치기 ▾';b.hidden=!sumOpen;if(!sumOpen)return;
@@ -569,12 +584,13 @@ function render(){
     const its=byD[d].sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));
     const dt=new Date(d+'T00:00');const sum=its.reduce((s,e)=>s+(e.kind==='in'||e.cat==='카드값'?0:e.amount),0);
     return `<div class="day"><div class="dhead"><span>${dt.getMonth()+1}월 ${dt.getDate()}일 (${wd[dt.getDay()]})</span><span class="num">${sum?'지출 '+won(sum)+'원':''}</span></div>`+its.map(e=>{const t=typ(e);
-      return `<div class="it"><div class="dot">${esc((e.cat||'').slice(0,1))}</div><div><div class="t">${esc(e.memo||e.cat)}</div><div class="s"><span class="tg ${t}">${tgLabel(e)}</span>${esc(e.cat)}${e.inst?.buy?` · ${fmtS(e.inst.buy)} 구매`:''}${t==='card'?' · 합계 제외':''}</div></div><div><div class="m num ${e.kind==='in'?'in':''}"${t==='card'?' style="color:var(--mut)"':''}>${e.kind==='in'?'+':'-'}${won(e.amount)}</div><div class="acts"><button data-ed="${esc(e.id)}">수정</button><button data-del="${esc(e.id)}">삭제</button></div></div></div>`}).join('')+'</div>';
+      return `<div class="it${OPEN.has('e'+e.id)?' open':''}" data-k="e${esc(e.id)}"><div class="dot">${esc((e.cat||'').slice(0,1))}</div><div><div class="t">${esc(e.memo||e.cat)}</div><div class="s"><span class="tg ${t}">${tgLabel(e)}</span><span class="det">${esc(e.cat)}${e.inst?.buy?` · ${fmtS(e.inst.buy)} 구매`:''}${t==='card'?' · 합계 제외':''}</span></div></div><div><div class="m num ${e.kind==='in'?'in':''}"${t==='card'?' style="color:var(--mut)"':''}>${e.kind==='in'?'+':'-'}${won(e.amount)}<i class="chev">›</i></div><div class="acts det"><button data-ed="${esc(e.id)}">수정</button><button data-del="${esc(e.id)}">삭제</button></div></div></div>`}).join('')+'</div>';
   }).join(''):`<div class="empty">${flt==='all'?'이 기간에 기록된 내역이 없어.':'이 유형의 내역이 없어.'}</div>`;
   renderSum();
 }
 
 $('list').onclick=async e=>{
+  const _r=e.target.closest('[data-k]');if(_r&&!e.target.closest('button')){const k=_r.dataset.k;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);_r.classList.toggle('open');return}
   const ed=e.target.dataset.ed,del=e.target.dataset.del,d1=e.target.dataset.d1,da=e.target.dataset.da;
   if(d1){try{await deleteDoc(doc(db,'entries',d1))}catch(err){status('삭제 실패',true)}return}
   if(da){const it=entries.find(x=>x.id===da);if(!it?.inst)return;try{for(let k=it.inst.i;k<it.inst.n;k++)await deleteDoc(doc(db,'entries',it.inst.g+'_'+k))}catch(err){status('삭제 실패',true)}return}
@@ -671,8 +687,9 @@ $('fxForm').onsubmit=async e=>{
   $('fxBtn').disabled=false;
 };
 $('fxList').onclick=async e=>{
+  const _r=e.target.closest('[data-k]');if(_r&&!e.target.closest('button')){const k=_r.dataset.k;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);_r.classList.toggle('open');return}
   const fe=e.target.dataset.fe,fd=e.target.dataset.fd;
-  if(fe){const f=fixed.find(x=>x.id===fe);if(!f)return;fxEdit=fe;$('fxName').value=f.name;$('fxAmt').value=won(f.amount);$('fxDay').value=String(f.day);$('fxCat').value=f.cat;
+  if(fe){const f=fixed.find(x=>x.id===fe);if(!f)return;$('fxForm').hidden=false;fxEdit=fe;$('fxName').value=f.name;$('fxAmt').value=won(f.amount);$('fxDay').value=String(f.day);$('fxCat').value=f.cat;
     $('fxBtn').textContent='수정 저장';$('fxCancel').hidden=false;$('fxStart').closest('label').hidden=true;$('fxName').focus()}
   if(fd){const b=e.target;if(!b.classList.contains('confirm')){b.classList.add('confirm');b.textContent='정말?';setTimeout(()=>{b.classList.remove('confirm');b.textContent='삭제'},3000);return}
     try{await deleteDoc(doc(db,'fixed',fd))}catch(err){status('삭제 실패',true)}}
@@ -725,23 +742,25 @@ function renderInst(){
     p.rest=p.items.filter(x=>x.date>td).reduce((t,x)=>t+x.amount,0);p.base=p.items[0]?.inst?.base||0;p.paid+=p.base;p.mo=p.items[p.items.length-1]?.amount||0;p.first=p.items[0]?.date||'';p.last=p.items[p.items.length-1]?.date||'';
     p.next=p.items.find(x=>x.date>td);p.cur=p.items.filter(x=>x.date>=tc.s&&x.date<=tc.e).reduce((t,x)=>t+x.amount,0);
     p.done=!p.next;if(!p.done){active++;restSum+=p.rest}nowSum+=p.cur;return p}).sort((a,b)=>a.done-b.done||a.last.localeCompare(b.last));
-  $('instSum').innerHTML=`<div><span>진행 중</span><b class="num">${active}건</b></div><div><span>이번 달 카드</span><b class="num">${won(nowSum)}</b></div><div><span>남은 결제</span><b class="num">${won(restSum)}</b></div>`;
+  const nd=plans.filter(p=>p.next).map(p=>p.next.date).sort()[0];const ndSum=nd?plans.reduce((t,p)=>t+p.items.filter(x=>x.date===nd).reduce((u,x)=>u+x.amount,0),0):0;
+  $('instSum').innerHTML=`<div><span>이번 달 카드</span><b class="num">${won(nowSum)}</b></div><div><span>다음 결제${nd?' ('+fmtS(nd)+')':''}</span><b class="num">${won(ndSum)}</b></div><div><span>앞으로 낼 총액</span><b class="num">${won(restSum)}</b></div>`;
   const shown=plans.filter(p=>showDone||!p.done),doneN=plans.length-plans.filter(p=>!p.done).length;
   $('instList').innerHTML=shown.length?shown.map(p=>{const one=p.n===1;
     const chip=one?'<span class="chip one">일시불</span>':p.done?'<span class="chip fin">완납</span>':`<span class="chip">${p.paid}/${p.n}회</span>`;
     const amt=p.done?won(p.mo)+'원':won((p.next||p.items[p.items.length-1]).amount)+'원';
     const r2l=p.done?(one?fmtS(p.last)+' 결제':fmtS(p.last)+' 끝'):one?`${fmtS(p.next.date)} 결제 예정`:`다음 ${fmtS(p.next.date)}`;
     const r2r=one||p.done?'':`남은 ${won(p.rest)}원`;
-    return `<div class="ip${p.done?' done':''}">
-      <div class="r1"><span class="t">${esc(p.name)}</span><span class="amt num">${amt}</span></div>
-      <div class="r2"><span>${chip}${r2l}</span><span class="num">${r2r}</span></div>
-      ${one?'':`<div class="pb"><i style="width:${p.n?p.paid/p.n*100:0}%"></i></div>`}
-      <div class="r3"><span>${p.buy?fmtS(p.buy)+' 구매':''}${one?'':` · ${p.n}개월${p.total?' · 총 '+won(p.total)+'원':''}`} · ${esc(p.cat)}</span>
+    return `<div class="ip${p.done?' done':''}${OPEN.has('i'+p.g)?' open':''}" data-k="i${esc(p.g)}">
+      <div class="r1"><span class="t">${esc(p.name)}${chip}</span><span class="amt num">${amt}<i class="chev">›</i></span></div>
+      <div class="r2 det"><span>${r2l}</span><span class="num">${r2r}</span></div>
+      ${one?'':`<div class="pb det"><i style="width:${p.n?p.paid/p.n*100:0}%"></i></div>`}
+      <div class="r3 det"><span>${p.buy?fmtS(p.buy)+' 구매':''}${one?'':` · ${p.n}개월${p.total?' · 총 '+won(p.total)+'원':''}`} · ${esc(p.cat)}</span>
       <span class="acts">${p.done||one?'':`<button data-ir="${esc(p.g)}">남은 회차 삭제</button>`}<button data-ia="${esc(p.g)}">삭제</button></span></div></div>`}).join(''):'<div class="empty">진행 중인 할부나 결제 예정 일시불이 없어. 아래에서 추가해 봐.</div>';
   const sd=$('showDone');sd.hidden=!doneN;sd.textContent=showDone?'끝난 항목 숨기기':`끝난 항목 ${doneN}건 보기`;
 }
 $('showDone').onclick=()=>{showDone=!showDone;renderInst()};
 $('instList').onclick=async e=>{
+  const _r=e.target.closest('[data-k]');if(_r&&!e.target.closest('button')){const k=_r.dataset.k;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);_r.classList.toggle('open');return}
   const ir=e.target.dataset.ir,ia=e.target.dataset.ia,id=ir||ia;if(!id)return;
   const b=e.target;if(!b.classList.contains('confirm')){b.classList.add('confirm');const t=b.textContent;b.textContent='정말?';setTimeout(()=>{b.classList.remove('confirm');b.textContent=t},3000);return}
   const td=today();const its=instAll.filter(x=>x.inst?.g===id&&(ia||x.date>td));
@@ -752,6 +771,7 @@ $('flt').onclick=e=>{const f=e.target.closest('button')?.dataset.f;if(f){flt=f;r
 $('sumBtn').onclick=()=>{sumOpen=!sumOpen;renderSum()};
 function goTab(t){document.querySelector('main').dataset.cur=t;for(const b of $('tabs').children)b.toggleAttribute('aria-current',b.dataset.go===t),b.dataset.go===t&&b.setAttribute('aria-current','page');window.scrollTo(0,0)}
 $('tabs').onclick=e=>{const t=e.target.closest('button')?.dataset.go;if(t)goTab(t)};
+document.querySelectorAll('.addBtn').forEach(b=>b.onclick=()=>{const f=$(b.dataset.for);f.hidden=!f.hidden;b.textContent=(f.hidden?'+ ':'− ')+b.textContent.slice(2);if(!f.hidden)f.querySelector('input').focus()});
 $('goAdd').onclick=()=>{goTab('list');setTimeout(()=>$('amt').focus(),50)};
 iPrev();
 renderForm();render();fillSettings();
