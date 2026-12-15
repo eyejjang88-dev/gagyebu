@@ -471,7 +471,7 @@ $('fxList').onclick=async e=>{
 
 renderForm();render();fillSettings();
 
-if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})}
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
