@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 이 두 이메일로 로그인한 사람만 읽고 쓸 수 있음
+    // config.js의 USERS 이메일과 똑같이 바꿔 줘
+    function isUs() {
+      return request.auth != null
+        && request.auth.token.email in ['hyung@example.com', 'girlfriend@example.com'];
+    }
+
+    match /entries/{id} {
+      allow read, delete: if isUs();
+      // 고정 지출을 그 달만 뺄 때 남기는 '건너뜀' 표시
+      allow create, update: if isUs() && request.resource.data.get('skip', false) == true;
+      allow create, update: if isUs()
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.amount < 1000000000
+        && request.resource.data.kind in ['in', 'out'];
+    }
+
+    // 고정 지출 목록 (월세, 통신비 등)
+    match /fixed/{id} {
+      allow read, delete: if isUs();
+      allow create, update: if isUs()
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.day is number;
+    }
+
+    match /meta/{id} {
+      allow read, write: if isUs();
+    }
+
+    // 그 외 경로는 전부 막음
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
