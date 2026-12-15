@@ -208,12 +208,15 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 <div class="ipl" id="instList"></div>
 <button type="button" id="showDone" hidden></button>
 <form id="instForm" autocomplete="off">
-  <label class="full">품목<input id="iName" maxlength="20" placeholder="예: 노트북, 냉장고"></label>
+  <label class="full">품목<input id="iName" maxlength="20" placeholder="예: 김해메가약국"></label>
   <label>구매일<input id="iDate" type="date"></label>
-  <label>개월<select id="iN"></select></label>
-  <label>총 금액<input id="iAmt" inputmode="numeric" placeholder="0"></label>
+  <label>할부 개월<select id="iN"></select></label>
+  <div class="full"><label>금액</label>
+    <div class="seg" id="iAType" style="margin:4px 0 6px"><button type="button" data-t="mo" aria-pressed="true">월 할부금</button><button type="button" data-t="tot" aria-pressed="false">총 금액</button></div>
+    <input id="iAmt" inputmode="numeric" placeholder="카드 앱에 보이는 매달 금액"></div>
+  <label>카드 결제일<select id="iPayDay"></select></label>
   <label>카테고리<select id="iCat"></select></label>
-  <label class="full">첫 결제<select id="iStart"><option value="1">구매 다음 달부터 (카드 할부 보통)</option><option value="0">구매한 달부터</option></select></label>
+  <label class="full">첫 결제<select id="iStart"><option value="1">구매 다음 달 결제일 (보통)</option><option value="2">구매 2달 뒤 결제일</option><option value="0">구매한 달 결제일</option></select></label>
   <div class="full" id="iPrev"></div>
   <button class="save full" type="submit" id="iBtn">할부 추가</button>
   <div id="iMsg" class="full" style="font-size:13px;color:var(--red)" hidden></div>
@@ -493,7 +496,7 @@ function render(){
   $('list').innerHTML=days.length?days.map(d=>{
     const its=byDay[d].sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));
     const dt=new Date(d+'T00:00');const sum=its.reduce((s,e)=>s+(e.kind==='in'||e.cat==='카드값'?0:e.amount),0);
-    return `<div class="day"><div class="dhead"><span>${dt.getMonth()+1}월 ${dt.getDate()}일 (${wd[dt.getDay()]})</span><span class="num">지출 ${won(sum)}원</span></div>`+its.map(e=>`<div class="it"><div class="dot">${esc((e.cat||'').slice(0,1))}</div><div><div class="t">${esc(e.memo||e.cat)}</div><div class="s">${esc(e.cat)}${e.inst?` · 할부 ${e.inst.i+1}/${e.inst.n} (총 ${won(e.inst.total)}원${e.inst.buy?`, ${Number(e.inst.buy.slice(5,7))}/${Number(e.inst.buy.slice(8))} 구매`:''})`:''}${e.cat==='카드값'?' · 합계 제외':''}</div></div><div><div class="m num ${e.kind==='in'?'in':''}"${e.cat==='카드값'?' style="color:var(--mut)"':''}>${e.kind==='in'?'+':'-'}${won(e.amount)}</div><div class="acts"><button data-ed="${esc(e.id)}">수정</button><button data-del="${esc(e.id)}">삭제</button></div></div></div>`).join('')+'</div>';
+    return `<div class="day"><div class="dhead"><span>${dt.getMonth()+1}월 ${dt.getDate()}일 (${wd[dt.getDay()]})</span><span class="num">지출 ${won(sum)}원</span></div>`+its.map(e=>`<div class="it"><div class="dot">${esc((e.cat||'').slice(0,1))}</div><div><div class="t">${esc(e.memo||e.cat)}</div><div class="s">${esc(e.cat)}${e.inst?` · 할부 ${e.inst.i+1}/${e.inst.n}${e.inst.buy?` (${Number(e.inst.buy.slice(5,7))}/${Number(e.inst.buy.slice(8))} 구매)`:''}`:''}${e.cat==='카드값'?' · 합계 제외':''}</div></div><div><div class="m num ${e.kind==='in'?'in':''}"${e.cat==='카드값'?' style="color:var(--mut)"':''}>${e.kind==='in'?'+':'-'}${won(e.amount)}</div><div class="acts"><button data-ed="${esc(e.id)}">수정</button><button data-del="${esc(e.id)}">삭제</button></div></div></div>`).join('')+'</div>';
   }).join(''):'<div class="empty">이 달에 기록된 내역이 없어. 위에서 첫 기록을 남겨 봐.</div>';
 }
 
@@ -601,24 +604,41 @@ $('fxList').onclick=async e=>{
     try{await deleteDoc(doc(db,'fixed',fd))}catch(err){status('삭제 실패',true)}}
 };
 
-$('iN').innerHTML=[2,3,4,5,6,7,8,9,10,11,12,18,24,36].map(n=>`<option value="${n}">${n}개월</option>`).join('');$('iN').value='5';
+$('iN').innerHTML=[2,3,4,5,6,7,8,9,10,11,12,18,24,36].map(n=>`<option value="${n}">${n}개월</option>`).join('');$('iN').value='3';
+$('iPayDay').innerHTML='<option value="">선택</option>'+Array.from({length:31},(_,i)=>`<option value="${i+1}">매달 ${i+1}일</option>`).join('');
+try{const v=localStorage.getItem('cardDay');if(v)$('iPayDay').value=v}catch(e){}
 $('iDate').value=today();
+let iAType='mo',instAll=[],unsubI=null,showDone=false;
+$('iAType').onclick=e=>{const t=e.target.dataset.t;if(!t)return;iAType=t;for(const b of $('iAType').children)b.setAttribute('aria-pressed',b.dataset.t===t);$('iAmt').placeholder=t==='mo'?'카드 앱에 보이는 매달 금액':'할부 원금 전체';iPrev()};
 $('iAmt').oninput=e=>{const d=e.target.value.replace(/\D/g,'');e.target.value=d?Number(d).toLocaleString('ko-KR'):'';iPrev()};
-['iDate','iN','iStart'].forEach(id=>$(id).addEventListener('change',iPrev));
-let instAll=[],unsubI=null,showDone=false;
-function iPrev(){const a=Number($('iAmt').value.replace(/\D/g,'')),n=Number($('iN').value),d=$('iDate').value,o=Number($('iStart').value);
-  $('iPrev').textContent=a&&d?`${fmtD(addMon(d,o))}부터 ${fmtD(addMon(d,o+n-1))}까지 매달 ${won(share(a,n,1))}원${share(a,n,0)!==share(a,n,1)?` (첫 회 ${won(share(a,n,0))}원)`:''}`:''}
+['iDate','iN','iStart','iPayDay'].forEach(id=>$(id).addEventListener('change',iPrev));
+function plan(){const d=$('iDate').value,n=Number($('iN').value),a=Number($('iAmt').value.replace(/\D/g,'')),pd=Number($('iPayDay').value),o=Number($('iStart').value);
+  if(!d||!a||!pd)return null;const[y,m]=d.split('-').map(Number);const td=today();
+  const arr=Array.from({length:n},(_,k)=>({k,date:ds(y,m+o+k,pd),amount:iAType==='mo'?a:share(a,n,k)}));
+  const paid=arr.filter(x=>x.date<=td).length,next=arr.find(x=>x.date>td);
+  const rest=arr.filter(x=>x.date>td).reduce((t,x)=>t+x.amount,0),total=arr.reduce((t,x)=>t+x.amount,0);
+  const from=cyc(cycleOf(td)).s;const save=arr.filter(x=>x.date>=from);
+  return{n,arr,paid,next,rest,total,save,base:n-save.length}}
+function iPrev(){const el=$('iPrev');const p=plan();
+  if(!$('iPayDay').value){el.textContent='카드 결제일을 골라 줘 (한 번 고르면 기억해)';return}
+  if(!p){el.textContent='';return}
+  el.innerHTML='';const t=document.createElement('div');
+  t.textContent=p.next?`지금 ${p.paid}/${p.n}회 냈어 · 다음 ${p.paid+1}회차 ${fmtD(p.next.date)} ${won(p.next.amount)}원 · 남은 ${won(p.rest)}원 · ${fmtD(p.arr[p.n-1].date)} 끝`:`이미 다 낸 할부야 (${fmtD(p.arr[p.n-1].date)} 끝)`;
+  const u=document.createElement('div');u.textContent=`총 ${won(p.total)}원 · 이번 기간부터 ${p.save.length}회를 지출로 넣어`;u.style.marginTop='2px';el.append(t,u)}
 $('instForm').onsubmit=async e=>{
   e.preventDefault();const m=$('iMsg');m.hidden=true;
-  const nm=$('iName').value.trim(),a=Number($('iAmt').value.replace(/\D/g,'')),n=Number($('iN').value),d=$('iDate').value,o=Number($('iStart').value),c=$('iCat').value;
+  const nm=$('iName').value.trim(),c=$('iCat').value,p=plan();
   if(!nm){m.textContent='품목을 입력해 줘';m.hidden=false;return}
-  if(!a){m.textContent='총 금액을 입력해 줘';m.hidden=false;return}
-  if(!d){m.textContent='구매일을 골라 줘';m.hidden=false;return}
+  if(!$('iDate').value){m.textContent='구매일을 골라 줘';m.hidden=false;return}
+  if(!$('iAmt').value){m.textContent='금액을 입력해 줘';m.hidden=false;return}
+  if(!$('iPayDay').value){m.textContent='카드 결제일을 골라 줘';m.hidden=false;return}
+  if(!p.save.length){m.textContent='이미 다 낸 할부라 넣을 회차가 없어';m.hidden=false;return}
   if(!db){m.textContent='연결되지 않았어';m.hidden=false;return}
+  try{localStorage.setItem('cardDay',$('iPayDay').value)}catch(e){}
   $('iBtn').disabled=true;
-  try{const g='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    for(let k=0;k<n;k++){const x=addMon(d,k+o);await setDoc(doc(db,'entries',g+'_'+k),{kind:'out',cat:c,amount:share(a,n,k),date:x,ym:x.slice(0,7),memo:nm.slice(0,20),inst:{g,i:k,n,total:a,buy:d},createdAt:Date.now()+k})}
-    $('iName').value='';$('iAmt').value='';$('iPrev').textContent='';status(`${nm} 할부 ${n}회를 ${fmtD(addMon(d,o))} ~ ${fmtD(addMon(d,o+n-1))}에 나눠 넣었어`)}
+  try{const g='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),buy=$('iDate').value;
+    for(const x of p.save)await setDoc(doc(db,'entries',g+'_'+x.k),{kind:'out',cat:c,amount:x.amount,date:x.date,ym:x.date.slice(0,7),memo:nm.slice(0,20),inst:{g,i:x.k,n:p.n,total:p.total,buy,base:p.base},createdAt:Date.now()+x.k});
+    $('iName').value='';$('iAmt').value='';$('iPrev').textContent='';status(`${nm}: ${p.paid}/${p.n}회 냈고, 남은 회차까지 ${p.save.length}회를 넣었어`)}
   catch(err){m.textContent='저장 실패: 연결이나 권한을 확인해 줘';m.hidden=false}
   $('iBtn').disabled=false;
 };
@@ -626,13 +646,13 @@ function renderInst(){
   const g={};for(const e of instAll){if(e.skip||!e.inst)continue;const k=e.inst.g;(g[k]=g[k]||{g:k,n:e.inst.n,total:e.inst.total,buy:e.inst.buy||'',name:e.memo||e.cat,cat:e.cat,items:[]}).items.push(e)}
   const td=today(),tc=cyc(cycleOf(td));let nowSum=0,restSum=0,active=0;
   const plans=Object.values(g).map(p=>{p.items.sort((a,b)=>a.date.localeCompare(b.date));p.paid=p.items.filter(x=>x.date<=td).length;p.cnt=p.items.length;
-    p.rest=p.items.filter(x=>x.date>td).reduce((t,x)=>t+x.amount,0);p.mo=share(p.total,p.n,1);p.first=p.items[0]?.date||'';p.last=p.items[p.items.length-1]?.date||'';
+    p.rest=p.items.filter(x=>x.date>td).reduce((t,x)=>t+x.amount,0);p.base=p.items[0]?.inst?.base||0;p.paid+=p.base;p.mo=p.items[p.items.length-1]?.amount||0;p.first=p.items[0]?.date||'';p.last=p.items[p.items.length-1]?.date||'';
     p.next=p.items.find(x=>x.date>td);p.cur=p.items.filter(x=>x.date>=tc.s&&x.date<=tc.e).reduce((t,x)=>t+x.amount,0);
     p.done=!p.next;if(!p.done){active++;restSum+=p.rest}nowSum+=p.cur;return p}).sort((a,b)=>a.done-b.done||a.last.localeCompare(b.last));
   $('instSum').innerHTML=`<div><span>진행 중</span><b class="num">${active}건</b></div><div><span>이번 달 할부</span><b class="num">${won(nowSum)}</b></div><div><span>남은 총액</span><b class="num">${won(restSum)}</b></div>`;
   const shown=plans.filter(p=>showDone||!p.done),doneN=plans.length-plans.filter(p=>!p.done).length;
   $('instList').innerHTML=shown.length?shown.map(p=>`<div class="ip${p.done?' done':''}"><div class="top"><span class="t">${esc(p.name)}</span><span class="mo num">월 ${won(p.mo)}원</span></div>
-    <div class="s">${p.buy?fmtD(p.buy)+' 구매 · ':''}총 ${won(p.total)}원 · ${p.n}개월 · ${esc(p.cat)}</div>
+    <div class="s">${p.buy?fmtD(p.buy)+' 구매 · ':''}${p.total?'총 '+won(p.total)+'원 · ':''}${p.n}개월 · ${esc(p.cat)}</div>
     <div class="pb"><i style="width:${p.n?p.paid/p.n*100:0}%"></i></div>
     <div class="bot"><span>${p.done?'완납':`${p.paid}/${p.n}회 · 다음 ${fmtD(p.next.date)} · 남은 ${won(p.rest)}원`} · ${p.last?p.last.slice(0,4)+'.'+Number(p.last.slice(5,7))+'월 끝':''}</span>
     <span class="acts">${p.done?'':`<button data-ir="${esc(p.g)}">남은 회차 삭제</button>`}<button data-ia="${esc(p.g)}">전체 삭제</button></span></div></div>`).join(''):'<div class="empty">진행 중인 할부가 없어. 아래에서 추가해 봐.</div>';
@@ -646,6 +666,7 @@ $('instList').onclick=async e=>{
   try{for(const x of its)await deleteDoc(doc(db,'entries',x.id))}catch(err){status('삭제 실패',true)}
 };
 
+iPrev();
 renderForm();render();fillSettings();
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})}
