@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>우리 가계부</title>
-<meta name="theme-color" content="#ffd84a">
+<meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f12" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -12,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6670,#9aa6b1);--line:light-dark(#e4e8ec,#262d34);--card:light-dark(#f5f7f9,#171d23);--y:#ffd84a;--red:light-dark(#d0342c,#ff7a70);--blue:light-dark(#1d5fd1,#7fb0ff);--a:light-dark(#2b6cb0,#7fb0ff);--b:light-dark(#d6457a,#ff8fb4)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -220,6 +221,106 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 </details>
 </main>
 
+<style id="theme">
+:root{--bg:light-dark(#f2f3f6,#0d0f12);--card:light-dark(#ffffff,#181b20);--ink:light-dark(#191c21,#eceef1);--mut:light-dark(#8b919a,#8b919a);--line:light-dark(#eceef1,#262a31);--soft:light-dark(#f4f5f7,#21252c);--acc:light-dark(#3366ff,#6b8cff);--red:light-dark(#f04452,#ff6b76);--blue:var(--acc);--y:var(--acc)}
+body,button,input,select{font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;letter-spacing:-.01em}
+body{background:var(--bg);-webkit-font-smoothing:antialiased}
+.num{font-family:inherit;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+main{max-width:560px}
+h2{font-size:15px;font-weight:600;color:var(--mut);margin:28px 4px 10px}
+button{border:0;background:var(--soft);border-radius:12px;font-weight:500;transition:background .15s,transform .1s}
+button:active{transform:scale(.98)}
+input,select{border:0;background:var(--soft);border-radius:12px;min-height:48px;font-weight:500}
+input::placeholder{color:var(--mut)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label{font-size:13px;color:var(--mut);font-weight:500}
+.save{background:var(--acc)!important;color:#fff!important;font-weight:600;min-height:52px;border-radius:14px}
+/* login */
+#login h1{font-size:28px;font-weight:700;letter-spacing:-.03em}
+#login{padding-top:calc(90px + env(safe-area-inset-top))}
+/* header */
+header{padding:6px 4px 0}
+header h1{font-size:22px;font-weight:700;letter-spacing:-.03em}
+.mon{background:var(--card);border-radius:999px;padding:4px;gap:2px}
+.mon button{width:36px;min-height:36px;border-radius:999px;background:transparent;font-size:18px;color:var(--mut)}
+.mon b{font-size:15px;font-weight:600;min-width:104px}
+#status{font-size:12px;padding:0 4px;margin-top:8px}
+#futBtn{background:var(--card)!important;color:var(--acc)!important;font-weight:600!important;font-size:14px;border-radius:14px!important}
+/* hero */
+.hero{background:light-dark(#191c21,#181b20);color:#fff;border-radius:24px;padding:24px 22px 20px;margin-top:14px}
+.hero small{font-size:13px;font-weight:500;color:#9aa1ab}
+.hero .big{font-size:clamp(34px,9vw,42px);font-weight:700;letter-spacing:-.04em;margin:6px 0 18px}
+.trio{gap:0;border-top:1px solid #2c3038;padding-top:14px}
+.trio div{background:none;border-radius:0;padding:0 12px;border-left:1px solid #2c3038}
+.trio div:first-child{border-left:0;padding-left:0}
+.trio span{font-size:12px;color:#9aa1ab;margin-bottom:2px}.trio b{font-size:16px;font-weight:600}
+.budbar{height:6px;background:#2c3038;border-radius:3px;margin-top:18px}
+.budbar i{background:#fff;border-radius:3px}
+#budtxt,#fxtxt,#cardtxt,#insttxt{font-size:12px!important;color:#9aa1ab;margin-top:8px!important}
+#fxtxt,#cardtxt,#insttxt{margin-top:4px!important}
+/* food */
+.food{border:0;background:var(--card);border-radius:24px;padding:22px;margin-top:12px}
+.food h3{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px}
+.food .big{font-size:30px;font-weight:700;letter-spacing:-.03em;color:var(--acc)}
+.food .sub{font-size:13px;margin-top:2px}
+.calc{margin:16px 0 4px;font-size:14px;color:var(--mut);gap:6px}
+.calc b{font-weight:500;color:var(--ink)}
+.calc .tot{border-top:1px solid var(--line);padding-top:10px;margin-top:4px;color:var(--ink)}
+.calc .tot b{font-weight:700}
+.fbar{height:6px;background:var(--soft);border-radius:3px;margin-top:14px}
+.fbar i{background:var(--acc);border-radius:3px}
+.fbar i.over{background:var(--red)}
+.fgrid{gap:8px;margin-top:14px}
+.fgrid div{background:var(--soft);border-radius:14px;padding:12px 14px}
+.fgrid span{font-size:12px}.fgrid b{font-size:17px;font-weight:600}
+#fWarn{font-size:13px}
+/* forms */
+#formTitle{margin-top:28px}
+form{background:var(--card);border-radius:24px;padding:18px;gap:12px}
+.seg{background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.seg button{min-height:38px;border-radius:9px;background:transparent;color:var(--mut);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+#amt{font-size:24px;font-weight:700;letter-spacing:-.03em;min-height:56px}
+.cats{gap:6px}
+.cats button{min-height:36px;border-radius:999px;font-size:14px;padding:0 13px;background:var(--soft);color:var(--ink)}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+#instHint{font-size:12px!important}
+/* bars */
+#bars{background:var(--card);border-radius:24px;padding:18px 20px;gap:12px}
+.row{font-size:14px;grid-template-columns:4.5em minmax(0,1fr) auto}
+.track{height:8px;background:var(--soft);border-radius:4px}
+.track i{background:var(--acc);border-radius:4px}
+.row b{font-weight:600;font-size:14px}
+/* list */
+#list{background:var(--card);border-radius:24px;padding:6px 18px 10px}
+#list .empty{padding:14px 0}
+.day{margin-top:10px}
+.dhead{border:0;font-size:12px;font-weight:500;padding:8px 0 2px}
+.it{border:0;padding:10px 0;grid-template-columns:40px minmax(0,1fr) auto;gap:12px}
+.dot{width:40px;height:40px;background:var(--soft)!important;color:var(--ink);font-size:14px;font-weight:600}
+.it .t{font-size:15px;font-weight:500}
+.it .s{font-size:12px;margin-top:1px}
+.it .m{font-size:15px;font-weight:600}
+.it .m.in{color:var(--acc)}
+.acts{gap:4px;margin-top:4px}
+.acts button{min-height:28px;font-size:12px;padding:0 9px;border-radius:8px;color:var(--mut)}
+.confirm{background:var(--red)!important;color:#fff!important}
+/* fixed */
+#fxSum{font-size:13px;margin:-4px 4px 10px}
+.fxl{gap:0;background:var(--card);border-radius:24px;padding:6px 18px}
+.fx{background:none;border-radius:0;padding:12px 0;border-bottom:1px solid var(--line)}
+.fx:last-child{border-bottom:0}
+.fx .t{font-weight:600;font-size:15px}
+.fx .r b{font-weight:600;font-size:15px}
+.badge{background:var(--soft);color:var(--mut);font-size:11px;font-weight:600;padding:2px 8px;vertical-align:2px}
+.badge.done{background:light-dark(#e8efff,#1e2a4a);color:var(--acc)}
+#fxForm{margin-top:10px}
+/* settings */
+details{background:var(--card);border-radius:24px;padding:18px 20px;margin-top:28px}
+summary{font-size:15px;font-weight:600}
+.note{font-size:12px}
+#logout{color:var(--red)}
+</style>
 <div id="bootErr" hidden style="max-width:520px;margin:60px auto;padding:20px;border:2px solid #d0342c;border-radius:16px;font-size:15px"></div>
 <script>
 (function(){var errs=[];
@@ -248,8 +349,15 @@ const EARLY=5;
 function PD(){return Math.min(31,Math.max(1,Number(settings.payday)||25))}
 function ds(y,m,d){const t=new Date(y,m-1,1);const Y=t.getFullYear(),M=t.getMonth()+1;return Y+'-'+pad(M)+'-'+pad(Math.min(d,new Date(Y,M,0).getDate()))}
 function addDays(x,n){const[y,m,d]=x.split('-').map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}
-function cycleOf(date){const[y,m]=date.split('-').map(Number);return date>=ds(y,m,PD())?new Date(y,m-1,1):new Date(y,m-2,1)}
-function cyc(b=cur){const y=b.getFullYear(),m=b.getMonth()+1;const st=ds(y,m,PD()),ns=ds(y,m+1,PD());return{s:st,e:addDays(ns,-1),ns}}
+// 공휴일 (평일인 날만 의미 있음). 2029년 이후 설날·추석 등 음력 공휴일은 추가 필요
+const HOL=new Set(['2026-01-01','2026-02-16','2026-02-17','2026-02-18','2026-03-02','2026-05-01','2026-05-05','2026-05-25','2026-06-03','2026-08-17','2026-09-24','2026-09-25','2026-10-05','2026-10-09','2026-12-25',
+'2027-01-01','2027-02-08','2027-02-09','2027-03-01','2027-05-05','2027-05-13','2027-08-16','2027-09-14','2027-09-15','2027-09-16','2027-10-04','2027-10-11','2027-12-27',
+'2028-01-26','2028-01-27','2028-01-28','2028-03-01','2028-04-12','2028-05-02','2028-05-05','2028-06-06','2028-08-15','2028-10-02','2028-10-03','2028-10-04','2028-10-05','2028-10-09','2028-12-25']);
+const FIXH=['01-01','03-01','05-05','06-06','08-15','10-03','10-09','12-25'];
+function isOff(x){const w=new Date(x+'T00:00').getDay();return w===0||w===6||HOL.has(x)||(x>'2028-12-31'&&FIXH.includes(x.slice(5)))}
+function payDate(y,m){let d=ds(y,m,PD());if(PD()===1)return d;for(let i=0;i<10&&isOff(d);i++)d=addDays(d,-1);return d}
+function cycleOf(date){const[y,m]=date.split('-').map(Number);return date>=payDate(y,m)?new Date(y,m-1,1):new Date(y,m-2,1)}
+function cyc(b=cur){const y=b.getFullYear(),m=b.getMonth()+1;const st=payDate(y,m),ns=payDate(y,m+1);return{s:st,e:addDays(ns,-1),ns}}
 function occ(f,b=cur){const y=b.getFullYear(),m=b.getMonth()+1;const{s:st,ns}=cyc(b);for(const k of[0,1]){const d=ds(y,m+k,f.day);if(d>=st&&d<ns)return d}return ds(y,m,f.day)}
 function cycKey(b=cur){return cyc(b).e.slice(0,7)}
 const isSal=x=>x.kind==='in'&&x.cat==='월급';
