@@ -133,9 +133,7 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
   <label class="full">금액<input id="amt" inputmode="numeric" placeholder="0" required></label>
   <div class="full"><label>카테고리</label><div class="cats" id="cats"></div></div>
   <label class="full">날짜<input id="date" type="date" required></label>
-  <label class="full" id="instWrap">할부<select id="inst"><option value="1">일시불</option></select></label>
   <label class="full">메모<input id="memo" maxlength="60" placeholder="예: 마트 장보기"></label>
-  <div class="full" id="instHint" style="font-size:13px;color:var(--mut)" hidden></div>
   <div class="full" style="display:flex;gap:8px"><button class="save" style="flex:1" type="submit" id="saveBtn">저장</button><button type="button" id="cancelEdit" hidden>취소</button></div>
   <div id="formMsg" class="full" hidden></div>
 </form>
@@ -189,6 +187,38 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 #fxForm{margin-top:12px}
 #fxSum{font-size:14px;color:var(--mut);margin:-4px 0 10px}
 </style>
+<style>
+.ipl{display:grid;gap:0;background:var(--card);border-radius:24px;padding:6px 18px}
+.ip{padding:14px 0;border-bottom:1px solid var(--line)}.ip:last-child{border-bottom:0}
+.ip .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.ip .t{font-weight:600;font-size:15px}.ip .mo{font-weight:700;font-size:15px}
+.ip .s{font-size:12px;color:var(--mut);margin-top:2px}
+.ip .pb{height:6px;background:var(--soft);border-radius:3px;margin:10px 0 6px;overflow:hidden}.ip .pb i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.ip .bot{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut);align-items:center}
+.ip.done{opacity:.55}
+.ip .bot{flex-wrap:wrap;row-gap:6px}.ip .bot>span:first-child{flex:1 1 200px}.ip .acts{margin-left:auto;display:flex;gap:4px}.ip .acts button{white-space:nowrap}
+#instSum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+#instSum div{background:var(--card);border-radius:16px;padding:12px 14px}#instSum span{display:block;font-size:12px;color:var(--mut)}#instSum b{font-size:16px;font-weight:700}
+#instForm{margin-top:10px}
+#iPrev{font-size:12px;color:var(--mut)}
+#showDone{background:none;color:var(--mut);font-size:13px;min-height:36px;width:100%;margin-top:6px}
+</style>
+<h2>할부</h2>
+<div id="instSum"></div>
+<div class="ipl" id="instList"></div>
+<button type="button" id="showDone" hidden></button>
+<form id="instForm" autocomplete="off">
+  <label class="full">품목<input id="iName" maxlength="20" placeholder="예: 노트북, 냉장고"></label>
+  <label>구매일<input id="iDate" type="date"></label>
+  <label>개월<select id="iN"></select></label>
+  <label>총 금액<input id="iAmt" inputmode="numeric" placeholder="0"></label>
+  <label>카테고리<select id="iCat"></select></label>
+  <label class="full">첫 결제<select id="iStart"><option value="1">구매 다음 달부터 (카드 할부 보통)</option><option value="0">구매한 달부터</option></select></label>
+  <div class="full" id="iPrev"></div>
+  <button class="save full" type="submit" id="iBtn">할부 추가</button>
+  <div id="iMsg" class="full" style="font-size:13px;color:var(--red)" hidden></div>
+</form>
+
 <h2>고정 지출</h2>
 <div id="fxSum"></div>
 <div class="fxl" id="fxList"></div>
@@ -371,8 +401,7 @@ const name=k=>(k==='b'?settings.names[1]:settings.names[0])||(k==='b'?'B':'A');
 
 const share=(t,n,k)=>Math.floor(t/n)+(k===0?t-Math.floor(t/n)*n:0);
 const addMon=(d,k)=>{const[y,m,dd]=d.split('-').map(Number);const t=new Date(y,m-1+k,1);const last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(Math.min(dd,last))};
-function instHint(){const n=Number($('inst').value),a=Number($('amt').value.replace(/\D/g,''));const h=$('instHint');
-  if(n>1&&a&&!$('instWrap').hidden){h.hidden=false;h.textContent=`매달 ${won(share(a,n,1))}원씩 ${n}달${share(a,n,0)!==share(a,n,1)?` (첫 달 ${won(share(a,n,0))}원)`:''}, 산 날짜부터 매달 같은 날 자동 기록`}else h.hidden=true}
+const fmtD=x=>`${x.slice(0,4)}.${Number(x.slice(5,7))}.${Number(x.slice(8))}`;
 function renderForm(){
   for(const b of $('kind').children)b.setAttribute('aria-pressed',b.dataset.v===kind);
   if(!CATS[kind].includes(cat))cat=CATS[kind][0];
@@ -380,10 +409,8 @@ function renderForm(){
   const fc=$('fxCat').value;
   $('fxCat').innerHTML=CATS.out.map(c=>`<option>${c}</option>`).join('');$('fxCat').value=fc||'주거';
   $('meTxt').textContent=`지금 ${name(me)} 계정으로 로그인돼 있어.`;
-  $('instWrap').hidden=kind!=='out'||!!editId;if($('instWrap').hidden)$('inst').value='1';instHint();
+  const ic=$('iCat').value;$('iCat').innerHTML=CATS.out.filter(c=>c!=='카드값').map(c=>`<option>${c}</option>`).join('');$('iCat').value=ic||'쇼핑';
 }
-$('inst').innerHTML='<option value="1">일시불</option>'+[2,3,4,5,6,7,8,9,10,11,12,18,24].map(n=>`<option value="${n}">${n}개월</option>`).join('');
-$('inst').onchange=instHint;$('amt').addEventListener('input',instHint);
 $('kind').onclick=e=>{const v=e.target.dataset.v;if(v){kind=v;renderForm()}};
 $('cats').onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;renderForm()}};
 $('amt').oninput=e=>{const d=e.target.value.replace(/\D/g,'');e.target.value=d?Number(d).toLocaleString('ko-KR'):''};
@@ -466,7 +493,7 @@ function render(){
   $('list').innerHTML=days.length?days.map(d=>{
     const its=byDay[d].sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));
     const dt=new Date(d+'T00:00');const sum=its.reduce((s,e)=>s+(e.kind==='in'||e.cat==='카드값'?0:e.amount),0);
-    return `<div class="day"><div class="dhead"><span>${dt.getMonth()+1}월 ${dt.getDate()}일 (${wd[dt.getDay()]})</span><span class="num">지출 ${won(sum)}원</span></div>`+its.map(e=>`<div class="it"><div class="dot">${esc((e.cat||'').slice(0,1))}</div><div><div class="t">${esc(e.memo||e.cat)}</div><div class="s">${esc(e.cat)}${e.inst?` · 할부 ${e.inst.i+1}/${e.inst.n} (총 ${won(e.inst.total)}원)`:''}${e.cat==='카드값'?' · 합계 제외':''}</div></div><div><div class="m num ${e.kind==='in'?'in':''}"${e.cat==='카드값'?' style="color:var(--mut)"':''}>${e.kind==='in'?'+':'-'}${won(e.amount)}</div><div class="acts"><button data-ed="${esc(e.id)}">수정</button><button data-del="${esc(e.id)}">삭제</button></div></div></div>`).join('')+'</div>';
+    return `<div class="day"><div class="dhead"><span>${dt.getMonth()+1}월 ${dt.getDate()}일 (${wd[dt.getDay()]})</span><span class="num">지출 ${won(sum)}원</span></div>`+its.map(e=>`<div class="it"><div class="dot">${esc((e.cat||'').slice(0,1))}</div><div><div class="t">${esc(e.memo||e.cat)}</div><div class="s">${esc(e.cat)}${e.inst?` · 할부 ${e.inst.i+1}/${e.inst.n} (총 ${won(e.inst.total)}원${e.inst.buy?`, ${Number(e.inst.buy.slice(5,7))}/${Number(e.inst.buy.slice(8))} 구매`:''})`:''}${e.cat==='카드값'?' · 합계 제외':''}</div></div><div><div class="m num ${e.kind==='in'?'in':''}"${e.cat==='카드값'?' style="color:var(--mut)"':''}>${e.kind==='in'?'+':'-'}${won(e.amount)}</div><div class="acts"><button data-ed="${esc(e.id)}">수정</button><button data-del="${esc(e.id)}">삭제</button></div></div></div>`).join('')+'</div>';
   }).join(''):'<div class="empty">이 달에 기록된 내역이 없어. 위에서 첫 기록을 남겨 봐.</div>';
 }
 
@@ -495,14 +522,11 @@ $('f').onsubmit=async e=>{
   const data={kind,cat,amount,date,ym:date.slice(0,7),memo:$('memo').value.trim().slice(0,60)};
   $('saveBtn').disabled=true;
   try{
-    const n=Number($('inst').value)||1;
     if(editId){const old=entries.find(x=>x.id===editId);await setDoc(doc(db,'entries',editId),{...data,...(old?.inst?{inst:old.inst}:{}),...(old?.fixed?{fixed:old.fixed}:{}),createdAt:old?.createdAt||Date.now(),updatedAt:Date.now()})}
-    else if(kind==='out'&&n>1){const g='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-      for(let k=0;k<n;k++){const d=addMon(date,k);await setDoc(doc(db,'entries',g+'_'+k),{...data,amount:share(amount,n,k),date:d,ym:d.slice(0,7),inst:{g,i:k,n,total:amount},createdAt:Date.now()+k})}}
     else{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);await setDoc(doc(db,'entries',id),{...data,createdAt:Date.now()})}
     {let tc=cycleOf(date);if(kind==='in'&&cat==='월급'&&date>=addDays(cyc(tc).ns,-EARLY))tc=new Date(tc.getFullYear(),tc.getMonth()+1,1);
      if(tc.getTime()!==cur.getTime()){cur=tc;subscribe();const{s:a,e:z}=cyc();setTimeout(()=>status(`${Number(a.slice(5,7))}.${Number(a.slice(8))} ~ ${Number(z.slice(5,7))}.${Number(z.slice(8))} 기간에 저장했어. 다른 기간은 위 ‹ › 로 이동`),600)}}
-    $('inst').value='1';resetForm();$('amt').focus();
+    resetForm();$('amt').focus();
   }catch(err){msg.textContent='저장 실패: 인터넷 연결이나 로그인 상태를 확인해 줘';msg.hidden=false}
   $('saveBtn').disabled=false;
 };
@@ -577,6 +601,51 @@ $('fxList').onclick=async e=>{
     try{await deleteDoc(doc(db,'fixed',fd))}catch(err){status('삭제 실패',true)}}
 };
 
+$('iN').innerHTML=[2,3,4,5,6,7,8,9,10,11,12,18,24,36].map(n=>`<option value="${n}">${n}개월</option>`).join('');$('iN').value='5';
+$('iDate').value=today();
+$('iAmt').oninput=e=>{const d=e.target.value.replace(/\D/g,'');e.target.value=d?Number(d).toLocaleString('ko-KR'):'';iPrev()};
+['iDate','iN','iStart'].forEach(id=>$(id).addEventListener('change',iPrev));
+let instAll=[],unsubI=null,showDone=false;
+function iPrev(){const a=Number($('iAmt').value.replace(/\D/g,'')),n=Number($('iN').value),d=$('iDate').value,o=Number($('iStart').value);
+  $('iPrev').textContent=a&&d?`${fmtD(addMon(d,o))}부터 ${fmtD(addMon(d,o+n-1))}까지 매달 ${won(share(a,n,1))}원${share(a,n,0)!==share(a,n,1)?` (첫 회 ${won(share(a,n,0))}원)`:''}`:''}
+$('instForm').onsubmit=async e=>{
+  e.preventDefault();const m=$('iMsg');m.hidden=true;
+  const nm=$('iName').value.trim(),a=Number($('iAmt').value.replace(/\D/g,'')),n=Number($('iN').value),d=$('iDate').value,o=Number($('iStart').value),c=$('iCat').value;
+  if(!nm){m.textContent='품목을 입력해 줘';m.hidden=false;return}
+  if(!a){m.textContent='총 금액을 입력해 줘';m.hidden=false;return}
+  if(!d){m.textContent='구매일을 골라 줘';m.hidden=false;return}
+  if(!db){m.textContent='연결되지 않았어';m.hidden=false;return}
+  $('iBtn').disabled=true;
+  try{const g='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    for(let k=0;k<n;k++){const x=addMon(d,k+o);await setDoc(doc(db,'entries',g+'_'+k),{kind:'out',cat:c,amount:share(a,n,k),date:x,ym:x.slice(0,7),memo:nm.slice(0,20),inst:{g,i:k,n,total:a,buy:d},createdAt:Date.now()+k})}
+    $('iName').value='';$('iAmt').value='';$('iPrev').textContent='';status(`${nm} 할부 ${n}회를 ${fmtD(addMon(d,o))} ~ ${fmtD(addMon(d,o+n-1))}에 나눠 넣었어`)}
+  catch(err){m.textContent='저장 실패: 연결이나 권한을 확인해 줘';m.hidden=false}
+  $('iBtn').disabled=false;
+};
+function renderInst(){
+  const g={};for(const e of instAll){if(e.skip||!e.inst)continue;const k=e.inst.g;(g[k]=g[k]||{g:k,n:e.inst.n,total:e.inst.total,buy:e.inst.buy||'',name:e.memo||e.cat,cat:e.cat,items:[]}).items.push(e)}
+  const td=today(),tc=cyc(cycleOf(td));let nowSum=0,restSum=0,active=0;
+  const plans=Object.values(g).map(p=>{p.items.sort((a,b)=>a.date.localeCompare(b.date));p.paid=p.items.filter(x=>x.date<=td).length;p.cnt=p.items.length;
+    p.rest=p.items.filter(x=>x.date>td).reduce((t,x)=>t+x.amount,0);p.mo=share(p.total,p.n,1);p.first=p.items[0]?.date||'';p.last=p.items[p.items.length-1]?.date||'';
+    p.next=p.items.find(x=>x.date>td);p.cur=p.items.filter(x=>x.date>=tc.s&&x.date<=tc.e).reduce((t,x)=>t+x.amount,0);
+    p.done=!p.next;if(!p.done){active++;restSum+=p.rest}nowSum+=p.cur;return p}).sort((a,b)=>a.done-b.done||a.last.localeCompare(b.last));
+  $('instSum').innerHTML=`<div><span>진행 중</span><b class="num">${active}건</b></div><div><span>이번 달 할부</span><b class="num">${won(nowSum)}</b></div><div><span>남은 총액</span><b class="num">${won(restSum)}</b></div>`;
+  const shown=plans.filter(p=>showDone||!p.done),doneN=plans.length-plans.filter(p=>!p.done).length;
+  $('instList').innerHTML=shown.length?shown.map(p=>`<div class="ip${p.done?' done':''}"><div class="top"><span class="t">${esc(p.name)}</span><span class="mo num">월 ${won(p.mo)}원</span></div>
+    <div class="s">${p.buy?fmtD(p.buy)+' 구매 · ':''}총 ${won(p.total)}원 · ${p.n}개월 · ${esc(p.cat)}</div>
+    <div class="pb"><i style="width:${p.n?p.paid/p.n*100:0}%"></i></div>
+    <div class="bot"><span>${p.done?'완납':`${p.paid}/${p.n}회 · 다음 ${fmtD(p.next.date)} · 남은 ${won(p.rest)}원`} · ${p.last?p.last.slice(0,4)+'.'+Number(p.last.slice(5,7))+'월 끝':''}</span>
+    <span class="acts">${p.done?'':`<button data-ir="${esc(p.g)}">남은 회차 삭제</button>`}<button data-ia="${esc(p.g)}">전체 삭제</button></span></div></div>`).join(''):'<div class="empty">진행 중인 할부가 없어. 아래에서 추가해 봐.</div>';
+  const sd=$('showDone');sd.hidden=!doneN;sd.textContent=showDone?'완납한 할부 숨기기':`완납한 할부 ${doneN}건 보기`;
+}
+$('showDone').onclick=()=>{showDone=!showDone;renderInst()};
+$('instList').onclick=async e=>{
+  const ir=e.target.dataset.ir,ia=e.target.dataset.ia,id=ir||ia;if(!id)return;
+  const b=e.target;if(!b.classList.contains('confirm')){b.classList.add('confirm');const t=b.textContent;b.textContent='정말?';setTimeout(()=>{b.classList.remove('confirm');b.textContent=t},3000);return}
+  const td=today();const its=instAll.filter(x=>x.inst?.g===id&&(ia||x.date>td));
+  try{for(const x of its)await deleteDoc(doc(db,'entries',x.id))}catch(err){status('삭제 실패',true)}
+};
+
 renderForm();render();fillSettings();
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})}
@@ -597,6 +666,7 @@ onAuthStateChanged(auth,u=>{
   if(unsub){try{unsub()}catch(e){}unsub=null}
   if(unsubS){try{unsubS()}catch(e){}unsubS=null}
   if(unsubF){try{unsubF()}catch(e){}unsubF=null}fixedReady=false;fixed=[];
+  if(unsubI){try{unsubI()}catch(e){}unsubI=null}instAll=[];
   if(!u){db=null;document.querySelector('main').hidden=true;$('login').hidden=false;return}
   const em=(u.email||'').toLowerCase();
   me=em===String(USERS.b).toLowerCase()?'b':'a';
@@ -608,6 +678,7 @@ onAuthStateChanged(auth,u=>{
       if(!$('settings').open)fillSettings();}
     renderForm();render();
   },()=>{});
+  unsubI=onSnapshot(query(collection(db,'entries'),where('inst.n','>=',1)),snap=>{instAll=snap.docs.map(d=>({id:d.id,...d.data()}));renderInst()},()=>{});
   unsubF=onSnapshot(collection(db,'fixed'),{includeMetadataChanges:true},snap=>{
     fixed=snap.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f.amount>0&&f.day>=1);
     if(!snap.metadata.fromCache){fixedReady=true;autoFixed()}
