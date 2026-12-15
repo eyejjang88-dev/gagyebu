@@ -413,7 +413,7 @@ function subscribe(){
   const ym=ymStr();
   const t=setTimeout(()=>status('응답이 늦어. 잠시 뒤 새로고침해 봐',true),10000);
   const{s:cs,e:ce}=cyc();const q0=addDays(cs,-EARLY),qEarly=addDays(ce,1-EARLY);
-  unsub=onSnapshot(query(collection(db,'entries'),where('date','>=',q0),where('date','<=',ce)),snap=>{
+  unsub=onSnapshot(query(collection(db,'entries'),where('date','>=',q0),where('date','<=',ce)),{includeMetadataChanges:true},snap=>{
     clearTimeout(t);
     if(ym!==ymStr())return;
     const all=snap.docs.map(d=>({id:d.id,...d.data()}));
@@ -500,7 +500,7 @@ onAuthStateChanged(auth,u=>{
       if(!$('settings').open)fillSettings();}
     renderForm();render();
   },()=>{});
-  unsubF=onSnapshot(collection(db,'fixed'),snap=>{
+  unsubF=onSnapshot(collection(db,'fixed'),{includeMetadataChanges:true},snap=>{
     fixed=snap.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f.amount>0&&f.day>=1);
     if(!snap.metadata.fromCache){fixedReady=true;autoFixed()}
     render();
