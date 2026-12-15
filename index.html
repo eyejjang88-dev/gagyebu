@@ -219,6 +219,14 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 </details>
 </main>
 
+<div id="bootErr" hidden style="max-width:520px;margin:60px auto;padding:20px;border:2px solid #d0342c;border-radius:16px;font-size:15px"></div>
+<script>
+(function(){var errs=[];
+window.addEventListener('error',function(e){if(e.message)errs.push((e.filename||'').split('/').pop()+' '+(e.lineno||'')+'줄: '+e.message)},true);
+setTimeout(function(){var l=document.getElementById('login'),m=document.querySelector('main');
+if(l&&m&&l.hidden&&m.hidden){var b=document.getElementById('bootErr');b.hidden=false;
+b.textContent='앱이 시작되지 않았어. 대부분 config.js 오타(쉼표, 따옴표, 중복 붙여넣기)가 원인이야. '+(errs.length?'에러: '+errs.join(' / '):'인터넷 연결도 확인해 줘.')}},6000)})();
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
