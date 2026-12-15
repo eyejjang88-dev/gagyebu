@@ -45,7 +45,7 @@ input,select{min-height:44px;border:1px solid var(--line);border-radius:12px;bac
     <div id="loginMsg"></div>
   </form>
 </section>
-<main hidden>
+<main hidden data-cur="home">
 <style>
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header h1{font-size:34px;font-weight:800}
@@ -68,7 +68,7 @@ header h1{font-size:34px;font-weight:800}
 </header>
 <div id="status">불러오는 중…</div>
 <button id="futBtn" hidden style="margin-top:10px;width:100%;background:var(--ink);color:var(--bg);border:0;font-weight:700"></button>
-<section class="hero">
+<section class="hero" data-tab="home">
   <small>이번 달 지출</small>
   <div class="big num" id="tOut">0원</div>
   <div class="trio">
@@ -99,7 +99,7 @@ header h1{font-size:34px;font-weight:800}
 .fgrid span{display:block;font-size:13px;color:var(--mut)}.fgrid b{font-size:18px}
 #fWarn{color:var(--red);font-size:14px;margin-top:8px}
 </style>
-<section class="food">
+<section class="food" data-tab="home">
   <h3>이번 달 식비 추천</h3>
   <div class="big num" id="fRec">0원</div>
   <div class="sub" id="fRecSub"></div>
@@ -114,6 +114,7 @@ header h1{font-size:34px;font-weight:800}
   <div id="fWarn" hidden></div>
 </section>
 
+<button type="button" id="goAdd" data-tab="home">+ 지출·수입 기록하기</button>
 <style>
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:var(--card);border-radius:18px;padding:16px}
 form .full{grid-column:1/-1}
@@ -127,8 +128,8 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 #amt{font-size:22px;font-weight:700;font-family:Manrope,sans-serif}
 #formMsg{font-size:13px;color:var(--red)}
 </style>
-<h2 id="formTitle">기록하기</h2>
-<form id="f" autocomplete="off">
+<h2 id="formTitle" data-tab="list">기록하기</h2>
+<form id="f" autocomplete="off" data-tab="list">
   <div class="seg full" id="kind"><button type="button" data-v="out" aria-pressed="true">지출</button><button type="button" data-v="in" aria-pressed="false">수입</button></div>
   <label class="full">금액<input id="amt" inputmode="numeric" placeholder="0" required></label>
   <div class="full"><label>카테고리</label><div class="cats" id="cats"></div></div>
@@ -149,8 +150,12 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .track i{display:block;height:100%;background:var(--ink);border-radius:7px}
 .empty{color:var(--mut);font-size:15px;padding:8px 0}
 </style>
-<h2>어디에 썼나</h2>
-<div class="bars" id="bars"></div>
+<h2 data-tab="home">어디에 썼나</h2>
+<div class="bars" id="bars" data-tab="home"></div>
+<section id="sumSec" data-tab="home">
+  <button type="button" id="sumBtn"><span>이번 달 정리</span><span id="sumArrow">펼치기 ▾</span></button>
+  <div id="sumBody" hidden></div>
+</section>
 
 <style>
 .day{margin-top:14px}
@@ -166,8 +171,9 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .acts button{min-height:32px;padding:0 8px;font-size:13px;border-radius:8px}
 .confirm{background:var(--red);color:#fff;border-color:var(--red)}
 </style>
-<h2>내역</h2>
-<div id="list"></div>
+<h2 data-tab="list">내역</h2>
+<div id="flt" data-tab="list"></div>
+<div id="list" data-tab="list"></div>
 
 <style>
 details{margin-top:32px;background:var(--card);border-radius:16px;padding:14px}
@@ -209,11 +215,11 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
 #iPrev .hint{font-size:13px;color:var(--mut);padding:10px 0}
 #showDone{background:none;color:var(--mut);font-size:13px;min-height:36px;width:100%;margin-top:6px}
 </style>
-<h2>카드 할부 · 일시불</h2>
-<div id="instSum"></div>
-<div class="ipl" id="instList"></div>
-<button type="button" id="showDone" hidden></button>
-<form id="instForm" autocomplete="off">
+<h2 data-tab="card">카드 할부 · 일시불</h2>
+<div id="instSum" data-tab="card"></div>
+<div class="ipl" id="instList" data-tab="card"></div>
+<button type="button" id="showDone" hidden data-tab="card"></button>
+<form id="instForm" autocomplete="off" data-tab="card">
   <label class="full">품목<input id="iName" maxlength="20" placeholder="예: 김해메가약국"></label>
   <label>구매일<input id="iDate" type="date"></label>
   <label>결제 방식<select id="iN"></select></label>
@@ -228,10 +234,10 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
   <div id="iMsg" class="full" style="font-size:13px;color:var(--red)" hidden></div>
 </form>
 
-<h2>고정 지출</h2>
-<div id="fxSum"></div>
-<div class="fxl" id="fxList"></div>
-<form id="fxForm" autocomplete="off">
+<h2 data-tab="fixed">고정 지출</h2>
+<div id="fxSum" data-tab="fixed"></div>
+<div class="fxl" id="fxList" data-tab="fixed"></div>
+<form id="fxForm" autocomplete="off" data-tab="fixed">
   <label class="full">이름<input id="fxName" maxlength="20" placeholder="예: 월세, 통신비, 넷플릭스"></label>
   <label>금액<input id="fxAmt" inputmode="numeric" placeholder="0"></label>
   <label>매달 며칠<select id="fxDay"></select></label>
@@ -242,8 +248,9 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
   <p class="note full" style="margin:0">매달 정한 날이 되면 내역에 자동으로 들어가. 그 달만 빼고 싶으면 내역에서 그 기록을 삭제하면 돼.</p>
 </form>
 
-<details id="settings">
-  <summary>설정 (이름, 월 예산, 로그아웃)</summary>
+<h2 data-tab="set">설정</h2>
+<details id="settings" open data-tab="set">
+  <summary>설정</summary>
   <div class="set">
     <label>첫 번째 사람<input id="nA" maxlength="10"></label>
     <label>두 번째 사람<input id="nB" maxlength="10"></label>
@@ -258,6 +265,13 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
     <button type="button" class="full" id="logout">로그아웃</button>
   </div>
 </details>
+<nav id="tabs">
+  <button type="button" data-go="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>홈</button>
+  <button type="button" data-go="list"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>내역</button>
+  <button type="button" data-go="card"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>카드</button>
+  <button type="button" data-go="fixed"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>고정</button>
+  <button type="button" data-go="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>설정</button>
+</nav>
 </main>
 
 <style id="theme">
@@ -359,6 +373,34 @@ details{background:var(--card);border-radius:24px;padding:18px 20px;margin-top:2
 summary{font-size:15px;font-weight:600}
 .note{font-size:12px}
 #logout{color:var(--red)}
+
+main{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+main[data-cur=home] [data-tab]:not([data-tab=home]),main[data-cur=list] [data-tab]:not([data-tab=list]),main[data-cur=card] [data-tab]:not([data-tab=card]),main[data-cur=fixed] [data-tab]:not([data-tab=fixed]),main[data-cur=set] [data-tab]:not([data-tab=set]){display:none!important}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:light-dark(rgba(255,255,255,.92),rgba(24,27,32,.92));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+#tabs button{background:none;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--mut);border-radius:12px}
+#tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs button[aria-current=page]{color:var(--ink)}
+#settings summary{display:none}#settings{margin-top:0}
+#flt{display:flex;gap:6px;overflow-x:auto;padding:0 2px 10px;scrollbar-width:none}#flt::-webkit-scrollbar{display:none}
+#flt button{flex:none;min-height:34px;border-radius:999px;font-size:13px;font-weight:600;padding:0 14px;background:var(--card);color:var(--mut)}
+#flt button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.tg{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}
+.tg.out{background:var(--soft);color:var(--ink)}
+.tg.inst{background:light-dark(#e8efff,#1e2a4a);color:var(--acc)}
+.tg.one{background:light-dark(#f1e9ff,#2e2346);color:light-dark(#7a3fe0,#b28cff)}
+.tg.fix{background:light-dark(#e6f6ee,#173326);color:light-dark(#1a8a4f,#5fd19a)}
+.tg.in{background:light-dark(#e8efff,#1e2a4a);color:var(--acc)}
+.tg.card{background:var(--soft);color:var(--mut)}
+#sumSec{margin-top:14px}
+#sumBtn{width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:20px;min-height:60px;padding:0 22px;font-size:16px;font-weight:700}
+#sumBtn #sumArrow{font-size:13px;color:var(--acc);font-weight:600}
+#sumBody{background:var(--card);border-radius:20px;padding:6px 22px 14px;margin-top:8px}
+.sg{padding:14px 0;border-bottom:1px solid var(--line)}.sg:last-child{border-bottom:0}
+.sg .sh{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700}
+.sg .sh span:first-child{display:flex;align-items:center;gap:6px}
+.sg .si{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);padding:4px 0 0 2px}
+.sg.tot .sh{font-size:17px}.sg.tot .sh b{color:var(--acc)}.sg.tot.neg .sh b{color:var(--red)}
+#goAdd{width:100%;margin-top:12px;min-height:52px;border-radius:16px;background:var(--card);color:var(--acc);font-weight:700;font-size:15px}
 </style>
 <div id="bootErr" hidden style="max-width:520px;margin:60px auto;padding:20px;border:2px solid #d0342c;border-radius:16px;font-size:15px"></div>
 <script>
@@ -458,7 +500,7 @@ async function autoFixed(){
 function renderFood(tin){
   const ym=ymStr();
   const fxTot=fixed.filter(f=>(f.startYm||'')<=cycKey()).reduce((t,f)=>t+f.amount,0);
-  let card=0,food=0;for(const e of entries){if(e.kind!=='out')continue;if(e.cat==='카드값')card+=e.amount;if(FOOD.includes(e.cat))food+=e.amount}
+  let card=0,food=0;for(const e of entries){if(e.kind!=='out')continue;if(e.cat==='카드값'||e.inst)card+=e.amount;if(FOOD.includes(e.cat))food+=e.amount}
   const incReal=tin>0,inc=incReal?tin:(settings.income||0);
   const cardReal=card>0,cardV=cardReal?card:(settings.card||0);
   const live=inc-fxTot-cardV;const pct=settings.foodPct||40;
@@ -467,7 +509,7 @@ function renderFood(tin){
   $('fRec').textContent=won(rec)+'원';
   $('fRecSub').textContent=`생활비 ${won(Math.max(0,live))}원의 ${pct}%`;
   const row=(l,v,t)=>`<div${t?' class="tot"':''}><span>${l}</span><b class="num">${v}</b></div>`;
-  $('fCalc').innerHTML=row('수입'+(incReal?'':' (예상)'),won(inc)+'원')+row('− 고정 지출',won(fxTot)+'원')+row('− 카드값'+(cardReal?'':' (예상)'),won(cardV)+'원')+row('= 생활비',won(live)+'원',1);
+  $('fCalc').innerHTML=row('수입'+(incReal?'':' (예상)'),won(inc)+'원')+row('− 고정 지출',won(fxTot)+'원')+row('− 카드값'+(cardReal?' (할부·일시불 포함)':' (예상)'),won(cardV)+'원')+row('= 생활비',won(live)+'원',1);
   $('fUsed').textContent=won(food);
   $('fLeft').textContent=(left<0?'-':'')+won(Math.abs(left));$('fLeft').style.color=left<0?'var(--red)':'';
   $('fOther').textContent=won(Math.max(0,live-rec));
@@ -481,6 +523,24 @@ function renderFood(tin){
   else if(left<0){w.hidden=false;w.textContent=`추천 식비보다 ${won(-left)}원 더 썼어.`}
   else w.hidden=true;
 }
+const FLT=[['all','전체'],['out','지출'],['inst','할부'],['one','일시불'],['fix','고정'],['in','수입'],['card','카드값']];
+let flt='all',sumOpen=false;
+function typ(e){return e.kind==='in'?'in':e.cat==='카드값'?'card':e.inst?(e.inst.n===1?'one':'inst'):e.fixed?'fix':'out'}
+function tgLabel(e){const t=typ(e);return t==='inst'?`할부 ${e.inst.i+1}/${e.inst.n}`:{in:'수입',card:'카드값',one:'일시불',fix:'고정',out:'지출'}[t]}
+function renderSum(){const b=$('sumBody');$('sumArrow').textContent=sumOpen?'접기 ▴':'펼치기 ▾';b.hidden=!sumOpen;if(!sumOpen)return;
+  const g={in:[],fix:[],inst:[],one:[],card:[],out:[]};for(const e of entries)g[typ(e)].push(e);
+  const S=a=>a.reduce((t,e)=>t+e.amount,0);
+  const byName=(a,key)=>{const m={};for(const e of a){const k=key(e);m[k]=(m[k]||0)+e.amount}return Object.entries(m).sort((x,y)=>y[1]-x[1])};
+  const grp=(cls,title,arr,items)=>arr.length?`<div class="sg"><div class="sh"><span><span class="tg ${cls}">${title}</span>${arr.length}건</span><b class="num">${won(S(arr))}원</b></div>${items.map(([k,v])=>`<div class="si"><span>${esc(k)}</span><span class="num">${won(v)}</span></div>`).join('')}</div>`:'';
+  const inc=S(g.in),spend=S(g.fix)+S(g.inst)+S(g.one)+S(g.out),left=inc-spend;
+  b.innerHTML=grp('in','수입',g.in,byName(g.in,e=>e.memo||e.cat))
+    +grp('fix','고정 지출',g.fix,byName(g.fix,e=>(e.memo||e.cat).replace(' (고정)','')))
+    +grp('inst','할부',g.inst,g.inst.map(e=>[`${e.memo||e.cat} (${e.inst.i+1}/${e.inst.n})`,e.amount]))
+    +grp('one','일시불',g.one,byName(g.one,e=>e.memo||e.cat))
+    +grp('out','일반 지출',g.out,byName(g.out,e=>e.cat))
+    +(g.card.length?`<div class="sg"><div class="sh"><span><span class="tg card">카드값</span>직접 기록</span><b class="num">${won(S(g.card))}원</b></div><div class="si"><span>지출 합계에는 안 넣고 식비 추천에만 반영</span></div></div>`:'')
+    +`<div class="sg tot${left<0?' neg':''}"><div class="sh"><span>수입 − 지출</span><b class="num">${left<0?'-':''}${won(Math.abs(left))}원</b></div><div class="si"><span>지출 합계 (고정+할부+일시불+일반)</span><span class="num">${won(spend)}</span></div></div>`;
+  if(!entries.length)b.innerHTML='<div class="sg"><div class="si"><span>이 기간에 기록된 내역이 없어.</span></div></div>';}
 function render(){
   {const{s:cs,e:ce}=cyc();$('ym').textContent=PD()===1?cur.getFullYear()+'.'+pad(cur.getMonth()+1):`${Number(cs.slice(5,7))}.${Number(cs.slice(8))} ~ ${Number(ce.slice(5,7))}.${Number(ce.slice(8))}`;}
   let tin=0,tout=0;const cats={};
@@ -491,7 +551,7 @@ function render(){
   if(bud>0){const p=Math.min(100,tout/bud*100);$('budfill').style.width=p+'%';$('budtxt').textContent=tout<=bud?`예산 ${won(bud)}원 중 ${won(bud-tout)}원 남음 (${Math.round(tout/bud*100)}%)`:`예산 ${won(bud)}원에서 ${won(tout-bud)}원 초과`}
   else{$('budfill').style.width='0';$('budtxt').textContent='월 예산을 설정하면 남은 금액이 보여'}
   {let cnt=0,now=0,rest=0;for(const e of entries){if(!e.inst)continue;cnt++;now+=e.amount;for(let k=e.inst.i+1;k<e.inst.n;k++)rest+=share(e.inst.total,e.inst.n,k)}
-   const t=$('insttxt');t.hidden=!cnt;t.textContent=`이번 달 할부 ${won(now)}원 (${cnt}건) · 다음 달부터 남은 할부 ${won(rest)}원`;}
+   const t=$('insttxt');t.hidden=true;t.textContent=`이번 달 할부 ${won(now)}원 (${cnt}건) · 다음 달부터 남은 할부 ${won(rest)}원`;}
   {const c=$('cardtxt');c.hidden=!cardSum;c.textContent=`카드값 ${won(cardSum)}원은 이미 쓴 돈을 갚는 거라 지출 합계에서 뺐어 (식비 추천에만 반영)`;}
   renderFixed();
   renderFood(tin);
@@ -500,11 +560,18 @@ function render(){
   const byDay={};for(const e of entries)(byDay[e.date]=byDay[e.date]||[]).push(e);
   const days=Object.keys(byDay).sort().reverse();
   const wd='일월화수목금토';
-  $('list').innerHTML=days.length?days.map(d=>{
-    const its=byDay[d].sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));
+  const cnt={};for(const e of entries){const t=typ(e);cnt[t]=(cnt[t]||0)+1}
+  $('flt').innerHTML=FLT.filter(([k])=>k==='all'||cnt[k]).map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${flt===k}">${l}${k==='all'?'':' '+cnt[k]}</button>`).join('');
+  const vis=entries.filter(e=>flt==='all'||typ(e)===flt);
+  const byD={};for(const e of vis)(byD[e.date]=byD[e.date]||[]).push(e);
+  const ds2=Object.keys(byD).sort().reverse();
+  $('list').innerHTML=ds2.length?ds2.map(d=>{
+    const its=byD[d].sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));
     const dt=new Date(d+'T00:00');const sum=its.reduce((s,e)=>s+(e.kind==='in'||e.cat==='카드값'?0:e.amount),0);
-    return `<div class="day"><div class="dhead"><span>${dt.getMonth()+1}월 ${dt.getDate()}일 (${wd[dt.getDay()]})</span><span class="num">지출 ${won(sum)}원</span></div>`+its.map(e=>`<div class="it"><div class="dot">${esc((e.cat||'').slice(0,1))}</div><div><div class="t">${esc(e.memo||e.cat)}</div><div class="s">${esc(e.cat)}${e.inst?` · ${e.inst.n===1?'일시불':`할부 ${e.inst.i+1}/${e.inst.n}`}${e.inst.buy?` (${Number(e.inst.buy.slice(5,7))}/${Number(e.inst.buy.slice(8))} 구매)`:''}`:''}${e.cat==='카드값'?' · 합계 제외':''}</div></div><div><div class="m num ${e.kind==='in'?'in':''}"${e.cat==='카드값'?' style="color:var(--mut)"':''}>${e.kind==='in'?'+':'-'}${won(e.amount)}</div><div class="acts"><button data-ed="${esc(e.id)}">수정</button><button data-del="${esc(e.id)}">삭제</button></div></div></div>`).join('')+'</div>';
-  }).join(''):'<div class="empty">이 달에 기록된 내역이 없어. 위에서 첫 기록을 남겨 봐.</div>';
+    return `<div class="day"><div class="dhead"><span>${dt.getMonth()+1}월 ${dt.getDate()}일 (${wd[dt.getDay()]})</span><span class="num">${sum?'지출 '+won(sum)+'원':''}</span></div>`+its.map(e=>{const t=typ(e);
+      return `<div class="it"><div class="dot">${esc((e.cat||'').slice(0,1))}</div><div><div class="t">${esc(e.memo||e.cat)}</div><div class="s"><span class="tg ${t}">${tgLabel(e)}</span>${esc(e.cat)}${e.inst?.buy?` · ${fmtS(e.inst.buy)} 구매`:''}${t==='card'?' · 합계 제외':''}</div></div><div><div class="m num ${e.kind==='in'?'in':''}"${t==='card'?' style="color:var(--mut)"':''}>${e.kind==='in'?'+':'-'}${won(e.amount)}</div><div class="acts"><button data-ed="${esc(e.id)}">수정</button><button data-del="${esc(e.id)}">삭제</button></div></div></div>`}).join('')+'</div>';
+  }).join(''):`<div class="empty">${flt==='all'?'이 기간에 기록된 내역이 없어.':'이 유형의 내역이 없어.'}</div>`;
+  renderSum();
 }
 
 $('list').onclick=async e=>{
@@ -565,7 +632,7 @@ function subscribe(){
     status(snap.metadata.fromCache?'오프라인 · 연결되면 자동으로 맞춰져':'실시간 공유 중 · 둘 중 누가 입력해도 바로 반영돼');render();
   },err=>{clearTimeout(t);status('불러오기 실패: 등록된 계정인지 확인해 줘 (firestore.rules 이메일)',true)});
   if(cs<=today()&&today()<=ce){
-    unsubN=onSnapshot(query(collection(db,'entries'),where('date','>',ce)),sn=>{if(ym!==ymStr())return;futN=sn.docs.filter(d=>!d.data().skip).length;futUI()},()=>{});
+    unsubN=onSnapshot(query(collection(db,'entries'),where('date','>',ce)),sn=>{if(ym!==ymStr())return;futN=sn.docs.filter(d=>{const x=d.data();return !x.skip&&!x.inst&&!x.fixed}).length;futUI()},()=>{});
   }
 }
 function futUI(){const b=$('futBtn');const n=futN+earlySal;if(!n){b.hidden=true;return}
@@ -681,6 +748,11 @@ $('instList').onclick=async e=>{
   try{for(const x of its)await deleteDoc(doc(db,'entries',x.id))}catch(err){status('삭제 실패',true)}
 };
 
+$('flt').onclick=e=>{const f=e.target.closest('button')?.dataset.f;if(f){flt=f;render()}};
+$('sumBtn').onclick=()=>{sumOpen=!sumOpen;renderSum()};
+function goTab(t){document.querySelector('main').dataset.cur=t;for(const b of $('tabs').children)b.toggleAttribute('aria-current',b.dataset.go===t),b.dataset.go===t&&b.setAttribute('aria-current','page');window.scrollTo(0,0)}
+$('tabs').onclick=e=>{const t=e.target.closest('button')?.dataset.go;if(t)goTab(t)};
+$('goAdd').onclick=()=>{goTab('list');setTimeout(()=>$('amt').focus(),50)};
 iPrev();
 renderForm();render();fillSettings();
 
