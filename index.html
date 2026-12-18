@@ -109,7 +109,7 @@ header h1{font-size:34px;font-weight:800}
     <div><span>쓴 식비</span><b class="num" id="fUsed">0</b></div>
     <div><span>남은 식비</span><b class="num" id="fLeft">0</b></div>
     <div><span id="fDayL">하루 추천</span><b class="num" id="fDay">-</b></div>
-    <div><span>생활비 중 식비 외</span><b class="num" id="fOther">0</b></div>
+    <div><span>식비 외 남은 돈</span><b class="num" id="fOther">0</b></div>
   </div>
   <div id="fWarn" hidden></div>
 </section>
@@ -519,15 +519,18 @@ function renderFood(tin){
   const incReal=tin>0,inc=incReal?tin:(settings.income||0);
   const cardReal=card>0,cardV=cardReal?card:(settings.card||0);
   const live=inc-fxTot-cardV;const pct=settings.foodPct||40;
-  const rec=Math.max(0,Math.round(live*pct/100/1000)*1000);
+  const gen=entries.filter(e=>typ(e)==='out').reduce((t,e)=>t+e.amount,0),avail=live-gen,nonFood=gen-entries.filter(e=>typ(e)==='out'&&FOOD.includes(e.cat)).reduce((t,e)=>t+e.amount,0);
+  const recBase=Math.max(0,Math.round(live*pct/100/1000)*1000);
+  const cap=Math.max(0,Math.floor((live-nonFood)/1000)*1000);
+  const rec=Math.min(recBase,cap),capped=rec<recBase;
   const left=rec-food;
   $('fRec').textContent=won(rec)+'원';
-  $('fRecSub').textContent=`생활비 ${won(Math.max(0,live))}원의 ${pct}%`;
+  $('fRecSub').textContent=capped?`생활비의 ${pct}%는 ${won(recBase)}원인데, 식비 외로 이미 ${won(nonFood)}원을 써서 남은 돈만큼으로 줄였어`:`생활비 ${won(Math.max(0,live))}원의 ${pct}%`;
   const row=(l,v,t)=>`<div${t?' class="tot"':''}><span>${l}</span><b class="num">${v}</b></div>`;
   $('fCalc').innerHTML=row('수입'+(incReal?'':' (예상)'),won(inc)+'원')+row('− 고정 지출',won(fxTot)+'원')+row('− 카드값'+(cardReal?' (할부·일시불 포함)':' (예상)'),won(cardV)+'원')+row('= 생활비',won(live)+'원',1);
   $('fUsed').textContent=won(food);
   $('fLeft').textContent=(left<0?'-':'')+won(Math.abs(left));$('fLeft').style.color=left<0?'var(--red)':'';
-  $('fOther').textContent=won(Math.max(0,live-rec));
+  $('fOther').textContent=won(Math.max(0,avail-Math.max(0,left)));
   const f=$('fFill');f.style.width=(rec?Math.min(100,food/rec*100):0)+'%';f.classList.toggle('over',left<0);
   const{s:cs,e:ce}=cyc(),td=today(),len=daysBetween(cs,ce);
   if(cs<=td&&td<=ce){const remain=daysBetween(td,ce);$('fDayL').textContent=`하루 추천 (남은 ${remain}일)`;$('fDay').textContent=left>0?won(Math.floor(left/remain/100)*100):'0'}
@@ -537,11 +540,11 @@ function renderFood(tin){
   else if(live<=0){w.hidden=false;w.textContent='고정 지출이랑 카드값이 수입보다 커서 생활비가 남지 않아.'}
   else if(left<0){w.hidden=false;w.textContent=`추천 식비보다 ${won(-left)}원 더 썼어.`}
   else w.hidden=true;
-  {const gen=entries.filter(e=>typ(e)==='out').reduce((t,e)=>t+e.amount,0),avail=live-gen;
+  {
    $('tOut').textContent=(avail<0?'-':'')+won(Math.abs(avail))+'원';$('tOut').style.color=avail<0?'#ff6b76':'';
    $('tIn').textContent=won(live);$('tBal').textContent=won(gen);
    if(cs<=td&&td<=ce){const r=daysBetween(td,ce);$('tDayL').textContent=`하루 가능 (${r}일)`;$('tCnt').textContent=avail>0?won(Math.floor(avail/r/100)*100):'0'}
-   else{$('tDayL').textContent='하루 평균';$('tCnt').textContent=won(Math.floor(Math.max(0,live)/len/100)*100)}
+   else{$('tDayL').textContent='하루 평균';$('tCnt').textContent=won(Math.floor(Math.max(0,avail)/len/100)*100)}
    $('budfill').style.width=(live>0?Math.min(100,gen/live*100):0)+'%';
    $('budtxt').textContent=!inc?'수입을 기록하거나 설정에 월 예상 수입을 넣으면 계산돼':live<=0?'고정 지출이랑 카드값이 수입보다 커':`수입 ${won(inc)} − 고정 ${won(fxTot)} − 카드 ${won(cardV)} = 생활비, 여기서 일반 지출만 빼`;}
 }

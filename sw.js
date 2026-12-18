@@ -1,6 +1,6 @@
 // 앱 껍데기(화면 파일)를 폰에 저장해 두는 서비스 워커.
 // 데이터는 Firebase가 따로 관리하고, 여기선 화면 파일만 다룸.
-const CACHE = 'gagyebu-v22';
+const CACHE = 'gagyebu-v23';
 const SHELL = ['./', './index.html', './config.js', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
