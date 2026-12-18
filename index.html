@@ -69,12 +69,12 @@ header h1{font-size:34px;font-weight:800}
 <div id="status">불러오는 중…</div>
 <button id="futBtn" hidden style="margin-top:10px;width:100%;background:var(--ink);color:var(--bg);border:0;font-weight:700"></button>
 <section class="hero" data-tab="home">
-  <small>이번 달 지출</small>
+  <small id="tLbl">이번 달 쓸 수 있는 돈</small>
   <div class="big num" id="tOut">0원</div>
   <div class="trio">
-    <div><span>수입</span><b class="num" id="tIn">0</b></div>
-    <div><span>잔액</span><b class="num" id="tBal">0</b></div>
-    <div><span>건수</span><b class="num" id="tCnt">0</b></div>
+    <div><span>생활비</span><b class="num" id="tIn">0</b></div>
+    <div><span>쓴 돈</span><b class="num" id="tBal">0</b></div>
+    <div><span id="tDayL">하루 가능</span><b class="num" id="tCnt">0</b></div>
   </div>
   <div class="budbar"><i id="budfill"></i></div>
   <div id="budtxt">월 예산을 설정하면 남은 금액이 보여</div>
@@ -497,7 +497,7 @@ function renderFixed(){
     if(act&&!done&&ce>=td){left+=f.amount;leftN++}
     const badge=!act?'<span class="badge">'+esc((f.startYm||'').replace('-','.'))+'부터</span>':done?'<span class="badge done">이번 달 기록됨</span>':'<span class="badge">'+Number(od.slice(5,7))+'/'+Number(od.slice(8))+' 예정</span>';
     return `<div class="fx${OPEN.has('f'+f.id)?' open':''}" data-k="f${esc(f.id)}"><div><div class="t">${esc(f.name)}${badge}</div><div class="s det">매달 ${f.day}일 · ${esc(f.cat)}</div></div><div class="r"><b class="num">${won(f.amount)}원<i class="chev">›</i></b><div class="acts det"><button data-fe="${esc(f.id)}">수정</button><button data-fd="${esc(f.id)}">삭제</button></div></div></div>`}).join(''):'<div class="empty">등록된 고정 지출이 없어. 월세, 통신비, 구독료 같은 걸 아래에서 추가해 봐.</div>';
-  const fx=$('fxtxt');if(leftN){fx.hidden=false;fx.textContent=`이번 달 남은 고정 지출 ${won(left)}원 (${leftN}건)`}else fx.hidden=true;
+  const fx=$('fxtxt');if(leftN){fx.hidden=false;fx.textContent=`아직 안 나간 고정 지출 ${won(left)}원 (${leftN}건)도 미리 뺐어`}else fx.hidden=true;
 }
 async function autoFixed(){
   if(!db||!fixedReady||!lastIds||lastYm!==ymStr())return;
@@ -537,6 +537,13 @@ function renderFood(tin){
   else if(live<=0){w.hidden=false;w.textContent='고정 지출이랑 카드값이 수입보다 커서 생활비가 남지 않아.'}
   else if(left<0){w.hidden=false;w.textContent=`추천 식비보다 ${won(-left)}원 더 썼어.`}
   else w.hidden=true;
+  {const gen=entries.filter(e=>typ(e)==='out').reduce((t,e)=>t+e.amount,0),avail=live-gen;
+   $('tOut').textContent=(avail<0?'-':'')+won(Math.abs(avail))+'원';$('tOut').style.color=avail<0?'#ff6b76':'';
+   $('tIn').textContent=won(live);$('tBal').textContent=won(gen);
+   if(cs<=td&&td<=ce){const r=daysBetween(td,ce);$('tDayL').textContent=`하루 가능 (${r}일)`;$('tCnt').textContent=avail>0?won(Math.floor(avail/r/100)*100):'0'}
+   else{$('tDayL').textContent='하루 평균';$('tCnt').textContent=won(Math.floor(Math.max(0,live)/len/100)*100)}
+   $('budfill').style.width=(live>0?Math.min(100,gen/live*100):0)+'%';
+   $('budtxt').textContent=!inc?'수입을 기록하거나 설정에 월 예상 수입을 넣으면 계산돼':live<=0?'고정 지출이랑 카드값이 수입보다 커':`수입 ${won(inc)} − 고정 ${won(fxTot)} − 카드 ${won(cardV)} = 생활비, 여기서 일반 지출만 빼`;}
 }
 const FLT=[['all','전체'],['out','지출'],['inst','할부'],['one','일시불'],['fix','고정'],['in','수입'],['card','카드값']];
 let flt='all',sumOpen=false;const OPEN=new Set();
